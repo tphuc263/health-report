@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Environment & secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Runtime data & generated files (Section 4.6)
+*.db
+*.sqlite3
+data/
+output_pdfs/
+*.pdf
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
