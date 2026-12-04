@@ -27,6 +27,8 @@ SessionLocal = sessionmaker(
 
 def init_db() -> None:
     """Create database tables if they do not exist."""
+    import app.db.models  # noqa: F401 - register ORM models with Base.metadata
+
     Base.metadata.create_all(bind=engine)
 
 
