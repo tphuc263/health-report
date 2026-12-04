@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ view.client_code }} — {{ view.copy.title }}</title>
+  <link rel="stylesheet" href="/static/report.css?v=4">
+</head>
+<body class="{% if not view.can_print %}is-unapproved{% endif %}">
+  <header class="report-toolbar no-print">
+    <div class="toolbar-inner">
+      <div class="toolbar-left">
+        <a class="t-btn t-btn-ghost" href="/batches/{{ view.batch_id }}?lang={{ lang }}">
+          {{ view.copy.btn_back_batch }}
+        </a>
+        <a
+          class="t-btn t-btn-ghost"
+          href="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/doctor?lang={{ lang }}"
+        >
+          {{ view.copy.btn_doctor_review }}
+        </a>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <a
+            href="{{ current_path }}?lang=vi"
+            class="lang-btn {% if lang == 'vi' %}is-active{% endif %}"
+            {% if lang == 'vi' %}aria-current="page"{% endif %}
+          >VI</a>
+          <a
+            href="{{ current_path }}?lang=en"
+            class="lang-btn {% if lang == 'en' %}is-active{% endif %}"
+            {% if lang == 'en' %}aria-current="page"{% endif %}
+          >EN</a>
+        </div>
+
+        {% if view.can_print %}
+          <span class="t-badge t-badge-approved">{{ view.copy.approved_badge }}</span>
+          <button type="button" class="t-btn t-btn-primary" id="print-report-btn">
+            {{ view.copy.btn_print_pdf }}
+          </button>
+        {% else %}
+          <a
+            class="t-btn t-btn-warning"
+            href="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/doctor?lang={{ lang }}"
+          >
+            {{ view.copy.btn_go_approve }}
+          </a>
+          <button type="button" class="t-btn t-btn-primary" id="print-report-btn" disabled>
+            {{ view.copy.btn_print_pdf }}
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not view.can_print %}
+    <div class="toolbar-banner" role="alert">
+      {{ view.copy.pending_approval_banner }}
+    </div>
+    {% endif %}
+  </header>
+
+  {% if not view.can_print %}
+  <section class="print-blocked-notice" aria-hidden="true">
+    <h1>{{ view.copy.print_blocked_title }}</h1>
+    <p>{{ view.copy.print_blocked_detail }}</p>
+  </section>
+  {% endif %}
+
+  <main class="a4-sheet">
+    <header class="sheet-header">
+      <div class="sheet-brand">
+        <span class="clinic-tag">{{ view.copy.clinic_name }}</span>
+        <h1 class="sheet-title">{{ view.copy.title }}</h1>
+        <p class="sheet-subtitle">{{ view.copy.subtitle }}</p>
+      </div>
+      <div class="patient-card">
+        <div class="patient-greeting">
+          {{ view.copy.greeting_prefix }} <strong>{{ view.full_name or view.client_code }}</strong>
+        </div>
+        <div class="patient-meta">
+          <div class="meta-row">
+            <span>{{ view.copy.label_client_code }}: <strong class="mono">{{ view.client_code }}</strong></span>
+            <span>{{ view.copy.label_sex }}: <strong>{{ view.sex }}</strong></span>
+          </div>
+          <div class="meta-row">
+            <span>{{ view.copy.label_dob }}: <strong class="num">{{ view.dob_raw }}</strong></span>
+            <span>{{ view.copy.label_sample_date }}: <strong class="num">{{ view.sample_date_raw }}</strong></span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="age-section" aria-label="{{ view.copy.subtitle }}">
+      <div class="age-kpis">
+        <div class="age-kpi">
+          <span class="kpi-label">{{ view.copy.chronological_age_label }}</span>
+          <span class="kpi-value num">{{ view.chronological_age_display }} <small>{{ view.copy.years_unit }}</small></span>
+        </div>
+        <div class="age-kpi age-kpi-primary">
+          <span class="kpi-label">{{ view.copy.biological_age_label }}</span>
+          <span class="kpi-value num">{{ view.biological_age_display }} <small>{{ view.copy.years_unit }}</small></span>
+        </div>
+        <div class="age-kpi age-kpi-{{ view.delta_direction }}">
+          <span class="kpi-label">{{ view.copy.age_delta_label }}</span>
+          <span class="kpi-value num">{{ view.age_delta_display }} <small>{{ view.copy.years_unit }}</small></span>
+        </div>
+      </div>
+
+      <div class="age-bars">
+        <div class="bar-row">
+          <span class="bar-label">{{ view.copy.chronological_age_label }}</span>
+          <div class="bar-track">
+            <div class="bar-fill bar-chrono" style="width: {{ view.bar_chronological_pct }}%;"></div>
+          </div>
+          <span class="bar-num num">{{ view.chronological_age_display }}</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">{{ view.copy.biological_age_short_label }}</span>
+          <div class="bar-track">
+            <div class="bar-fill bar-bio bar-bio-{{ view.delta_direction }}" style="width: {{ view.bar_biological_pct }}%;"></div>
+          </div>
+          <span class="bar-num num">{{ view.biological_age_display }}</span>
+        </div>
+      </div>
+
+      <p class="age-summary">{{ view.delta_summary }}</p>
+    </section>
+
+    <section class="markers-section">
+      <h2 class="section-heading">{{ view.copy.biomarkers_heading }}</h2>
+      <table class="markers-table">
+        <thead>
+          <tr>
+            <th scope="col" class="col-name">{{ view.copy.col_biomarker }}</th>
+            <th scope="col" class="col-val">{{ view.copy.col_value }}</th>
+            <th scope="col" class="col-exp">{{ view.copy.col_explanation }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in view.biomarkers %}
+          <tr class="{% if row.is_flagged %}is-flagged{% endif %}">
+            <td class="col-name">{{ row.label }}</td>
+            <td class="col-val num">
+              <strong>{{ row.value_display }}</strong> <span class="unit">{{ row.unit }}</span>
+            </td>
+            <td class="col-exp">{{ row.explanation }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="flags-section {% if view.flags %}has-flags{% else %}no-flags{% endif %}">
+      <h2 class="section-heading">{{ view.copy.flags_heading }}</h2>
+      {% if view.flags %}
+      <ul class="flags-list">
+        {% for flag in view.flags %}
+        <li>{{ flag }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="no-flags-text">{{ view.copy.no_flags_message }}</p>
+      {% endif %}
+    </section>
+
+    <footer class="sheet-footer">
+      <p class="disclaimer">{{ view.copy.disclaimer }}</p>
+      {% if view.is_approved and view.approved_at %}
+      <p class="approval-stamp num">
+        {{ view.copy.approved_footer_prefix }} {{ view.approved_at | format_dt(lang) }}
+      </p>
+      {% endif %}
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var printBtn = document.getElementById('print-report-btn');
+      if (printBtn && !printBtn.disabled) {
+        printBtn.addEventListener('click', function () {
+          window.print();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

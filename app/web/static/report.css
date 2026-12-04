@@ -1,0 +1,510 @@
+:root {
+  --bg-screen: #f1f5f9;
+  --surface: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --primary: #0f766e;
+  --primary-soft: #f0fdfa;
+  --chrono-bar: #64748b;
+  --younger: #0f766e;
+  --older: #b45309;
+
+  --flag-bg: #fffbeb;
+  --flag-border: #d97706;
+  --flag-text: #78350f;
+}
+
+/* margin: 0 suppresses browser-injected URL/date headers & footers in Print-to-PDF */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text-main);
+  background: var(--bg-screen);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Screen-only toolbar */
+.report-toolbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.toolbar-inner {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-banner {
+  background: var(--flag-bg);
+  color: var(--flag-text);
+  border-top: 1px solid #fcd34d;
+  text-align: center;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.t-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 13px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--text-main);
+}
+
+.t-btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.t-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.t-btn-warning {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.t-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.t-badge-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.lang-btn {
+  padding: 5px 9px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.lang-btn.is-active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.print-blocked-notice {
+  display: none;
+}
+
+/* One-page A4 sheet (body text strictly >= 12pt per Section 4.5) */
+.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 16px auto 28px;
+  padding: 8mm 10mm;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12pt;
+  line-height: 1.24;
+  display: flex;
+  flex-direction: column;
+  gap: 2.8mm;
+}
+
+.sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 6mm;
+  padding-bottom: 2.2mm;
+  border-bottom: 1.5pt solid var(--primary);
+}
+
+.clinic-tag {
+  display: block;
+  font-size: 12pt;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.5mm;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: 16.5pt;
+  line-height: 1.15;
+  color: var(--text-main);
+}
+
+.sheet-subtitle {
+  margin: 0.8mm 0 0;
+  font-size: 12pt;
+  color: var(--text-muted);
+}
+
+.patient-card {
+  text-align: right;
+  font-size: 12pt;
+  flex-shrink: 0;
+}
+
+.patient-greeting {
+  font-size: 12pt;
+  margin-bottom: 0.8mm;
+}
+
+.patient-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4mm;
+  color: var(--text-muted);
+  font-size: 12pt;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4mm;
+  white-space: nowrap;
+}
+
+.patient-meta strong {
+  color: var(--text-main);
+}
+
+/* Age comparison section */
+.age-section {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2.4mm 3.5mm;
+  background: #f8fafc;
+}
+
+.age-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5mm;
+  margin-bottom: 2mm;
+}
+
+.age-kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1.6mm 2.5mm;
+  display: flex;
+  flex-direction: column;
+}
+
+.age-kpi-primary {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.kpi-label {
+  font-size: 12pt;
+  color: var(--text-muted);
+  line-height: 1.15;
+}
+
+.kpi-value {
+  font-size: 15.5pt;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 0.4mm;
+}
+
+.age-kpi-primary .kpi-value {
+  color: var(--primary);
+}
+
+.age-kpi-older .kpi-value {
+  color: var(--older);
+}
+
+.age-kpi-younger .kpi-value {
+  color: var(--younger);
+}
+
+.kpi-value small {
+  font-size: 12pt;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.age-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4mm;
+  margin-bottom: 1.5mm;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 56mm 1fr 14mm;
+  align-items: center;
+  gap: 3mm;
+  font-size: 12pt;
+}
+
+.bar-label {
+  color: var(--text-main);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.bar-track {
+  height: 4.5mm;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.bar-chrono {
+  background: var(--chrono-bar);
+}
+
+.bar-bio {
+  background: var(--primary);
+}
+
+.bar-bio-older {
+  background: var(--older);
+}
+
+.bar-num {
+  text-align: right;
+  font-weight: 700;
+}
+
+.age-summary {
+  margin: 0;
+  font-size: 12pt;
+  color: var(--text-main);
+}
+
+/* Biomarkers table (9 rows, strictly 12pt) */
+.section-heading {
+  margin: 0 0 1.4mm;
+  font-size: 12.5pt;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.markers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12pt;
+  line-height: 1.18;
+}
+
+.markers-table th,
+.markers-table td {
+  padding: 1.2mm 1.8mm;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.markers-table th {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.markers-table th.col-val,
+.markers-table td.col-val {
+  text-align: right;
+  white-space: nowrap;
+  width: 29mm;
+  padding-right: 4mm;
+}
+
+.markers-table td.col-name {
+  font-weight: 600;
+  width: 50mm;
+}
+
+.markers-table td.col-exp {
+  color: #334155;
+}
+
+.markers-table .unit {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.markers-table tr.is-flagged {
+  background: var(--flag-bg);
+}
+
+.markers-table tr.is-flagged td.col-val strong {
+  color: var(--flag-text);
+}
+
+/* Flags section */
+.flags-section {
+  border-radius: 6px;
+  padding: 2mm 3mm;
+  font-size: 12pt;
+}
+
+.flags-section.has-flags {
+  background: var(--flag-bg);
+  border: 1px solid #fcd34d;
+  border-left: 3.5pt solid var(--flag-border);
+}
+
+.flags-section.no-flags {
+  background: var(--primary-soft);
+  border: 1px solid #99f6e4;
+  border-left: 3.5pt solid var(--primary);
+}
+
+.flags-section .section-heading {
+  margin-bottom: 1mm;
+}
+
+.flags-section.has-flags .section-heading {
+  color: var(--flag-text);
+}
+
+.flags-list {
+  margin: 0;
+  padding-left: 5mm;
+}
+
+.flags-list li {
+  margin-bottom: 0.6mm;
+  font-weight: 600;
+  color: var(--flag-text);
+}
+
+.flags-list li:last-child {
+  margin-bottom: 0;
+}
+
+.no-flags-text {
+  margin: 0;
+  color: var(--text-main);
+}
+
+/* Footer disclaimer */
+.sheet-footer {
+  margin-top: 1mm;
+  padding-top: 1.8mm;
+  border-top: 1px solid var(--border-strong);
+  font-size: 12pt;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.disclaimer {
+  margin: 0;
+}
+
+.approval-stamp {
+  margin: 0.8mm 0 0;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Print rules */
+@media print {
+  html,
+  body {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .a4-sheet {
+    width: 210mm;
+    min-height: 0;
+    max-height: 297mm;
+    margin: 0;
+    padding: 8mm 10mm;
+    border: none;
+    overflow: hidden;
+  }
+
+  body.is-unapproved .a4-sheet {
+    display: none !important;
+  }
+
+  body.is-unapproved .print-blocked-notice {
+    display: block !important;
+    margin: 24mm 12mm;
+    padding: 16mm 12mm;
+    text-align: center;
+    border: 2pt solid #d97706;
+    font-size: 14pt;
+  }
+}
