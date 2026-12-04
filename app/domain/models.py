@@ -189,3 +189,4 @@ class RecordEvaluation:
     standardized: StandardizedBiomarkers | None
     phenoage: PhenoAgeResult | None
     flags: tuple[ClinicalFlag, ...]
+    partial_standardized: tuple[tuple[BiomarkerKey, float], ...] = ()

@@ -35,6 +35,8 @@ def _to_orm_record(evaluation: RecordEvaluation) -> LabRecord:
         standardized_dict = {
             key.value: val for key, val in evaluation.standardized.as_dict().items()
         }
+    elif evaluation.partial_standardized:
+        standardized_dict = {key.value: val for key, val in evaluation.partial_standardized}
 
     is_ready = evaluation.status == RecordStatus.READY and evaluation.phenoage is not None
 

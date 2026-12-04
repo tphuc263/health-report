@@ -194,3 +194,24 @@ class TestHiddenBatchEdgeCases:
         assert "(trống)" in dup_reason.message_vi
         assert "(empty)" in dup_reason.message_en
         assert "(trống)" not in dup_reason.message_en
+
+    def test_case_insensitive_csv_headers_are_accepted(self) -> None:
+        upper_header = HEADER.upper()
+        csv_text = "\n".join(
+            [
+                upper_header,
+                "BGT-107,Khách H,+84-000,1968-04-12,F,2026-11-20,44,g/L,70,umol/L,5.2,mmol/L,1.2,mg/L,32,90,12.8,70,5.8",
+            ]
+        )
+        results = evaluate_batch(parse_lab_csv(csv_text))
+        assert len(results) == 1
+        assert results[0].status == RecordStatus.READY
+
+    def test_partial_standardized_values_preserved_for_doctor_inspection(self) -> None:
+        # BGT-005 has CRP = "<0.2" (non-numeric) but 8 other valid biomarkers
+        results = evaluate_batch(parse_lab_csv(LAB_BATCH_CSV))
+        bgt_005 = results[4]
+        assert bgt_005.status == RecordStatus.NEEDS_REVIEW
+        assert bgt_005.standardized is None
+        assert bgt_005.phenoage is None
+        assert len(bgt_005.partial_standardized) == 8

@@ -47,8 +47,13 @@ def _format_dt(dt: datetime | None, lang: str = "vi") -> str:
 templates.env.filters["format_dt"] = _format_dt
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+_MISSING_CLIENT_SLUG = "_missing"
 
 router = APIRouter(tags=["web"])
+
+
+def _resolve_client_code(client_code: str) -> str:
+    return "" if client_code == _MISSING_CLIENT_SLUG else client_code
 
 
 def _base_context(request: Request, lang: str | None) -> dict[str, Any]:
@@ -89,7 +94,7 @@ async def upload_csv_batch(
         ctx["error_message"] = ui.error_no_file
         return templates.TemplateResponse(request, "upload.html", ctx, status_code=400)
 
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         ctx["batches"] = list_batches(db, limit=15)
         ctx["error_message"] = ui.error_file_too_large
@@ -161,7 +166,8 @@ def doctor_review_page(
     approved: int | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    record = get_record(db, batch_id=batch_id, record_id=record_id, client_code=client_code)
+    resolved_code = _resolve_client_code(client_code)
+    record = get_record(db, batch_id=batch_id, record_id=record_id, client_code=resolved_code)
     if record is None:
         raise HTTPException(status_code=404, detail="Record not found")
 
@@ -182,12 +188,13 @@ def approve_record_action(
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     resolved_lang = normalize_lang(lang)
+    resolved_code = _resolve_client_code(client_code)
     try:
         approve_record(
             db,
             batch_id=batch_id,
             record_id=record_id,
-            client_code=client_code,
+            client_code=resolved_code,
             doctor_note=doctor_note,
         )
     except RecordNotFoundError as exc:
@@ -217,7 +224,8 @@ def patient_report_page(
     lang: str | None = Query(default="vi"),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    record = get_record(db, batch_id=batch_id, record_id=record_id, client_code=client_code)
+    resolved_code = _resolve_client_code(client_code)
+    record = get_record(db, batch_id=batch_id, record_id=record_id, client_code=resolved_code)
     if record is None:
         raise HTTPException(status_code=404, detail="Record not found")
 

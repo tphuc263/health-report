@@ -83,7 +83,7 @@
             <div class="actions-group">
               <a
                 class="btn btn-secondary btn-sm"
-                href="/batches/{{ batch.id }}/clients/{{ rec.client_code | urlencode }}/{{ rec.id }}/doctor?lang={{ lang }}"
+                href="/batches/{{ batch.id }}/clients/{{ (rec.client_code or '_missing') | urlencode }}/{{ rec.id }}/doctor?lang={{ lang }}"
               >
                 {% if rec.is_ready %}{{ ui.btn_doctor_view }}{% else %}{{ ui.btn_inspect_record }}{% endif %}
               </a>

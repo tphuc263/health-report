@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ view.client_code }} — {{ ui.doctor_heading }}{% endblock %}
+{% block title %}{{ view.client_code or '—' }} — {{ ui.doctor_heading }}{% endblock %}
 
 {% block content %}
 <div class="page-top">
@@ -22,7 +22,7 @@
   <dl class="meta-grid">
     <div>
       <dt>{{ ui.label_client_code }}</dt>
-      <dd class="mono strong">{{ view.client_code }}</dd>
+      <dd class="mono strong">{{ view.client_code or '—' }}</dd>
     </div>
     <div>
       <dt>{{ ui.label_full_name }}</dt>
@@ -156,44 +156,32 @@
       </span>
       <a
         class="btn btn-primary"
-        href="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/report?lang={{ lang }}"
+        href="/batches/{{ view.batch_id }}/clients/{{ (view.client_code or '_missing') | urlencode }}/{{ view.record_id }}/report?lang={{ lang }}"
       >
         {{ ui.btn_open_printable_report }}
       </a>
     </div>
-    {% endif %}
-
+    {% else %}
     <form
-      action="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/approve"
+      action="/batches/{{ view.batch_id }}/clients/{{ (view.client_code or '_missing') | urlencode }}/{{ view.record_id }}/approve"
       method="post"
       class="approval-form"
       data-lock-submit
     >
       <input type="hidden" name="lang" value="{{ lang }}">
-      <div class="form-group">
-        <label for="doctor-note-input" class="form-label">{{ ui.doctor_note_label }}</label>
-        <textarea
-          id="doctor-note-input"
-          name="doctor_note"
-          rows="2"
-          class="text-input"
-          placeholder="{{ ui.doctor_note_placeholder }}"
-        >{{ view.doctor_note or '' }}</textarea>
-      </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">
-          {% if view.is_approved %}{{ ui.btn_update_note }}{% else %}{{ ui.btn_approve_report }}{% endif %}
+          {{ ui.btn_approve_report }}
         </button>
-        {% if not view.is_approved %}
         <a
           class="btn btn-outline"
-          href="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/report?lang={{ lang }}"
+          href="/batches/{{ view.batch_id }}/clients/{{ (view.client_code or '_missing') | urlencode }}/{{ view.record_id }}/report?lang={{ lang }}"
         >
           {{ ui.btn_patient_report_preview }}
         </a>
-        {% endif %}
       </div>
     </form>
+    {% endif %}
   {% endif %}
 </section>
 {% endblock %}

@@ -26,7 +26,7 @@ Nguyên tắc an toàn xuyên suốt là **không bịa, không tự sửa và k
    - `BGT-001` (đơn vị chuẩn sẵn): tuổi `58.61`, tuổi sinh học `48.4`.
    - `BGT-002` dòng `glucose = 112 mg/dL` (quy đổi đồng thời 3 đơn vị Mỹ `g/dL`, `mg/dL` → `g/L`, `µmol/L`, `mmol/L`): tuổi `67.14`, tuổi sinh học `70.4`.
    - Xác minh chặt các điểm dễ sai: `age = (sample_date - dob).days / 365.25` không làm tròn trung gian, `ln(crp / 10)` tính bằng `mg/L`, mẫu số cuối `0.090165` (không nhầm `0.09165`), chỉ làm tròn 1 chữ số thập phân ở bước hiển thị (nhất quán trên `BGT-004`: `86.355 - 71.431 = +14.924 → +14.9`).
-2. **Kiểm thử tự động toàn diện (54 tests trên PostgreSQL 16):**
+2. **Kiểm thử tự động toàn diện (60 tests trên PostgreSQL 16):**
    - Kiểm tra giá trị biên cho đủ 9 miền hợp lý và 4 ngưỡng cờ (kể cả `BGT-004` kích hoạt 3 cờ: Glucose `7.8`, CRP `8.0`, RDW `14.6`).
    - Integration test trên PostgreSQL thật (cô lập bằng `SAVEPOINT` rollback) xác nhận luồng upload/duyệt/in, tự động quét HTML báo cáo VI/EN bảo đảm **0 từ cấm Mục 4.5**, chống XSS, và kiểm chứng log không chứa PII (`full_name`, `phone`, `dob`).
 

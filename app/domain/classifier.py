@@ -309,6 +309,8 @@ def evaluate_batch(rows: Sequence[RawLabRow]) -> list[RecordEvaluation]:
                 wbc_10e3_ul=converted_values[BiomarkerKey.WBC_10E3_UL],
             )
 
+        partial_std = tuple(converted_values.items())
+
         # 4. Final classification (NEEDS_REVIEW takes priority over MISSING_DATA)
         if review_reasons:
             evaluations.append(
@@ -321,6 +323,7 @@ def evaluate_batch(rows: Sequence[RawLabRow]) -> list[RecordEvaluation]:
                     standardized=standardized,
                     phenoage=None,
                     flags=(),
+                    partial_standardized=partial_std,
                 )
             )
         elif missing_reasons:
@@ -334,6 +337,7 @@ def evaluate_batch(rows: Sequence[RawLabRow]) -> list[RecordEvaluation]:
                     standardized=standardized,
                     phenoage=None,
                     flags=(),
+                    partial_standardized=partial_std,
                 )
             )
         else:
@@ -351,6 +355,7 @@ def evaluate_batch(rows: Sequence[RawLabRow]) -> list[RecordEvaluation]:
                     standardized=standardized,
                     phenoage=phenoage,
                     flags=flags,
+                    partial_standardized=partial_std,
                 )
             )
 

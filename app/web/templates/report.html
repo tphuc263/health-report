@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ view.client_code }} — {{ view.copy.title }}</title>
-  <link rel="stylesheet" href="/static/report.css?v=4">
+  <link rel="stylesheet" href="/static/report.css?v=5">
 </head>
 <body class="{% if not view.can_print %}is-unapproved{% endif %}">
   <header class="report-toolbar no-print">
@@ -98,7 +98,7 @@
           <span class="kpi-label">{{ view.copy.chronological_age_label }}</span>
           <span class="kpi-value num">{{ view.chronological_age_display }} <small>{{ view.copy.years_unit }}</small></span>
         </div>
-        <div class="age-kpi age-kpi-primary">
+        <div class="age-kpi age-kpi-primary age-kpi-bio-{{ view.delta_direction }}">
           <span class="kpi-label">{{ view.copy.biological_age_label }}</span>
           <span class="kpi-value num">{{ view.biological_age_display }} <small>{{ view.copy.years_unit }}</small></span>
         </div>

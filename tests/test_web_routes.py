@@ -135,7 +135,7 @@ class TestDoctorReviewAndApprovalRoutes:
         approve_url = bgt001_url.split("?")[0].replace("/doctor", "/approve")
         approve_res = web_client.post(
             approve_url,
-            data={"doctor_note": "Đã kiểm tra đơn vị gốc", "lang": "vi"},
+            data={"lang": "vi"},
             follow_redirects=False,
         )
         assert approve_res.status_code == 303
@@ -144,7 +144,14 @@ class TestDoctorReviewAndApprovalRoutes:
         after_approve = web_client.get(approve_res.headers["location"])
         assert after_approve.status_code == 200
         assert "Đã duyệt" in after_approve.text
-        assert "Đã kiểm tra đơn vị gốc" in after_approve.text
+        assert "Mở báo cáo 1 trang" in after_approve.text
+
+        # BGT-005 (NEEDS_REVIEW due to CRP "<0.2"): still shows standardized values for the 8 valid markers
+        bgt005_url = self._extract_doctor_url(batch_html, "BGT-005")
+        doc_005 = web_client.get(bgt005_url)
+        assert doc_005.status_code == 200
+        assert "43" in doc_005.text
+        assert "Hợp lệ" in doc_005.text
 
         # BGT-007 (NEEDS_REVIEW): Shows raw 52 mmol/L comparison, NO approve button, POST approve -> 400
         bgt007_url = self._extract_doctor_url(batch_html, "BGT-007")
@@ -281,3 +288,63 @@ class TestPatientReportRoute:
         match = re.search(r'href="(/batches/\d+/clients/BGT%2001/\d+/report\?lang=vi)"', batch_html)
         assert match is not None
         assert web_client.get(match.group(1)).status_code == 200
+
+    def test_empty_client_code_row_can_still_be_inspected_in_doctor_view(
+        self, web_client: TestClient
+    ) -> None:
+        missing_code_csv = "\n".join(
+            [
+                HEADER,
+                ",Khách Thiếu Mã,+84-000,1968-04-12,F,2026-11-20,44,g/L,70,umol/L,5.2,mmol/L,1.2,mg/L,32,90,12.8,70,5.8",
+            ]
+        )
+        res = web_client.post(
+            "/batches/upload",
+            files={"file": ("missing_code.csv", missing_code_csv.encode("utf-8"), "text/csv")},
+            data={"lang": "vi"},
+            follow_redirects=False,
+        )
+        assert res.status_code == 303
+        batch_html = web_client.get(res.headers["location"]).text
+        match = re.search(r'href="(/batches/\d+/clients/_missing/\d+/doctor\?lang=vi)"', batch_html)
+        assert match is not None
+        doc_resp = web_client.get(match.group(1))
+        assert doc_resp.status_code == 200
+        assert "Thiếu mã khách" in doc_resp.text
+
+    def test_oversized_upload_returns_400(self, web_client: TestClient) -> None:
+        oversized = b"a" * (5 * 1024 * 1024 + 10)
+        res = web_client.post(
+            "/batches/upload",
+            files={"file": ("huge.csv", oversized, "text/csv")},
+            data={"lang": "vi"},
+        )
+        assert res.status_code == 400
+        assert "5 MB" in res.text
+
+    @pytest.mark.parametrize("lang", ["vi", "en"])
+    def test_all_four_flags_patient_report_renders_cleanly_without_forbidden_terms(
+        self, web_client: TestClient, lang: str
+    ) -> None:
+        # Albumin 32 (<35), Glucose 8.2 (>=7.0), CRP 9.5 (>5), RDW 15.2 (>=14.5) -> 4 flags
+        four_flags_csv = "\n".join(
+            [
+                HEADER,
+                "BGT-4FL,Phạm Bốn Cờ,+84-000,1955-06-18,M,2026-11-22,32,g/L,115,umol/L,8.2,mmol/L,9.5,mg/L,20,96,15.2,104,8.4",
+            ]
+        )
+        res = web_client.post(
+            "/batches/upload",
+            files={"file": ("four_flags.csv", four_flags_csv.encode("utf-8"), "text/csv")},
+            data={"lang": lang},
+            follow_redirects=False,
+        )
+        assert res.status_code == 303
+        batch_html = web_client.get(res.headers["location"]).text
+        report_url = self._extract_report_url(batch_html, "BGT-4FL")
+        resp = web_client.get(report_url)
+        assert resp.status_code == 200
+        assert "age-kpi-bio-older" in resp.text
+        lowered = resp.text.lower()
+        for term in self.FORBIDDEN_TERMS:
+            assert term not in lowered

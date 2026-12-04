@@ -259,6 +259,11 @@ body {
   background: var(--primary-soft);
 }
 
+.age-kpi-primary.age-kpi-bio-older {
+  border-color: var(--flag-border);
+  background: var(--flag-bg);
+}
+
 .kpi-label {
   font-size: 12pt;
   color: var(--text-muted);
@@ -274,6 +279,10 @@ body {
 
 .age-kpi-primary .kpi-value {
   color: var(--primary);
+}
+
+.age-kpi-primary.age-kpi-bio-older .kpi-value {
+  color: var(--older);
 }
 
 .age-kpi-older .kpi-value {

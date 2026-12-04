@@ -24,7 +24,7 @@ docker compose down        # thêm -v nếu muốn xóa sạch dữ liệu Postg
 
 ---
 
-## 2. Chạy kiểm thử tự động (54 tests)
+## 2. Chạy kiểm thử tự động (60 tests)
 
 Toàn bộ unit test (quy đổi đơn vị, công thức PhenoAge, miền hợp lý, cờ cảnh báo, phân loại CSV) và integration test (PostgreSQL 16 cô lập bằng `SAVEPOINT`, HTTP routes, chống XSS, cổng duyệt bác sĩ, bảo vệ PII) chạy bằng một lệnh:
 

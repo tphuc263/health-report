@@ -86,8 +86,10 @@ def parse_lab_csv(content: bytes | str) -> list[RawLabRow]:
             message_en="The CSV file has no header row.",
         )
 
-    # Normalize header names by stripping surrounding whitespace
-    normalized_fieldnames = [name.strip() if name is not None else "" for name in reader.fieldnames]
+    # Normalize header names by stripping whitespace and lowercasing
+    normalized_fieldnames = [
+        name.strip().lower() if name is not None else "" for name in reader.fieldnames
+    ]
     reader.fieldnames = normalized_fieldnames
 
     present_columns = set(normalized_fieldnames)
