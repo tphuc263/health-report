@@ -48,6 +48,7 @@ class PatientReportCopy:
     greeting_prefix: str
     chronological_age_label: str
     biological_age_label: str
+    biological_age_short_label: str
     age_delta_label: str
     years_unit: str
     delta_younger_note: str
@@ -62,6 +63,18 @@ class PatientReportCopy:
     disclaimer: str
     pending_approval_banner: str
     approved_badge: str
+    clinic_name: str
+    label_client_code: str
+    label_dob: str
+    label_sex: str
+    label_sample_date: str
+    btn_back_batch: str
+    btn_doctor_review: str
+    btn_go_approve: str
+    btn_print_pdf: str
+    print_blocked_title: str
+    print_blocked_detail: str
+    approved_footer_prefix: str
 
 
 REPORT_COPY: dict[Lang, PatientReportCopy] = {
@@ -71,6 +84,7 @@ REPORT_COPY: dict[Lang, PatientReportCopy] = {
         greeting_prefix="Kính gửi Anh/Chị",
         chronological_age_label="Tuổi theo năm sinh",
         biological_age_label="Tuổi sinh học ước tính từ xét nghiệm máu",
+        biological_age_short_label="Tuổi sinh học ước tính",
         age_delta_label="Mức chênh lệch",
         years_unit="tuổi",
         delta_younger_note="Tuổi sinh học ước tính của Anh/Chị đang thấp hơn tuổi theo năm sinh.",
@@ -82,7 +96,7 @@ REPORT_COPY: dict[Lang, PatientReportCopy] = {
         biomarkers_heading="9 chỉ số xét nghiệm máu đã sử dụng (đơn vị chuẩn)",
         col_biomarker="Chỉ số",
         col_value="Kết quả",
-        col_explanation="Ý nghĩa dễ hiểu",
+        col_explanation="Ý nghĩa",
         flags_heading="Điều nên trao đổi với bác sĩ",
         no_flags_message=(
             "Hiện chưa ghi nhận chỉ số nào cần lưu ý đặc biệt trong danh mục theo dõi lần này. "
@@ -96,6 +110,18 @@ REPORT_COPY: dict[Lang, PatientReportCopy] = {
             "Báo cáo đang chờ bác sĩ duyệt. Vui lòng chuyển sang Màn hình bác sĩ để kiểm tra và bấm Duyệt trước khi in."
         ),
         approved_badge="Đã được bác sĩ duyệt",
+        clinic_name="Phòng khám Sức khỏe Dự phòng",
+        label_client_code="Mã khách",
+        label_dob="Ngày sinh",
+        label_sex="Giới tính",
+        label_sample_date="Ngày lấy mẫu",
+        btn_back_batch="← Danh sách khách",
+        btn_doctor_review="Màn hình bác sĩ",
+        btn_go_approve="Sang Màn hình bác sĩ để duyệt",
+        btn_print_pdf="In / Lưu PDF (A4)",
+        print_blocked_title="Báo cáo chưa được bác sĩ duyệt",
+        print_blocked_detail="Vui lòng kiểm tra và bấm Duyệt tại Màn hình bác sĩ trước khi in phát hành cho khách hàng.",
+        approved_footer_prefix="Bác sĩ đã kiểm tra và duyệt lúc",
     ),
     "en": PatientReportCopy(
         title="Preventive Health Summary",
@@ -103,6 +129,7 @@ REPORT_COPY: dict[Lang, PatientReportCopy] = {
         greeting_prefix="Dear",
         chronological_age_label="Chronological age",
         biological_age_label="Estimated biological age from blood tests",
+        biological_age_short_label="Estimated biological age",
         age_delta_label="Difference",
         years_unit="years",
         delta_younger_note="Your estimated biological age is lower than your chronological age.",
@@ -128,5 +155,257 @@ REPORT_COPY: dict[Lang, PatientReportCopy] = {
             "This report is awaiting doctor approval. Please review and approve it in the Doctor View before printing."
         ),
         approved_badge="Approved by doctor",
+        clinic_name="Preventive Health Clinic",
+        label_client_code="Client ID",
+        label_dob="Date of birth",
+        label_sex="Sex",
+        label_sample_date="Sample date",
+        btn_back_batch="← Client list",
+        btn_doctor_review="Doctor View",
+        btn_go_approve="Go to Doctor View to Approve",
+        btn_print_pdf="Print / Save PDF (A4)",
+        print_blocked_title="Report awaiting doctor approval",
+        print_blocked_detail="Please review and approve this record in the Doctor View before printing.",
+        approved_footer_prefix="Reviewed and approved by doctor at",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class WebUICopy:
+    app_title: str
+    nav_upload: str
+    upload_heading: str
+    upload_description: str
+    upload_file_label: str
+    upload_file_hint: str
+    upload_submit_btn: str
+    upload_submitting_btn: str
+    error_file_too_large: str
+    error_no_file: str
+    recent_batches_heading: str
+    recent_batches_empty: str
+    col_batch_file: str
+    col_uploaded_at: str
+    col_summary: str
+    col_actions: str
+    btn_open_batch: str
+    batch_heading_prefix: str
+    btn_back_upload: str
+    btn_back_batch: str
+    stat_total: str
+    stat_ready: str
+    stat_missing: str
+    stat_review: str
+    col_row: str
+    col_client_code: str
+    col_sample_date: str
+    col_status: str
+    col_reason: str
+    col_approval: str
+    reason_ready_default: str
+    approval_approved: str
+    approval_pending: str
+    approval_na: str
+    btn_doctor_view: str
+    btn_inspect_record: str
+    btn_patient_report: str
+    btn_patient_report_preview: str
+    doctor_heading: str
+    doctor_formula_note: str
+    patient_info_heading: str
+    label_client_code: str
+    label_full_name: str
+    label_dob: str
+    label_sex: str
+    label_sample_date: str
+    label_status: str
+    label_chrono_age: str
+    label_bio_age_doctor: str
+    label_delta: str
+    label_years: str
+    reasons_heading: str
+    flags_heading_doctor: str
+    no_flags_doctor: str
+    biomarker_table_heading: str
+    col_biomarker: str
+    col_raw_value: str
+    col_std_value: str
+    col_plausible_range: str
+    col_marker_status: str
+    marker_ok: str
+    marker_out_of_range: str
+    marker_flagged: str
+    approval_section_heading: str
+    approval_not_ready_note: str
+    approval_success_banner: str
+    approval_done_text: str
+    doctor_note_label: str
+    doctor_note_placeholder: str
+    btn_approve_report: str
+    btn_update_note: str
+    btn_open_printable_report: str
+
+
+WEB_COPY: dict[Lang, WebUICopy] = {
+    "vi": WebUICopy(
+        app_title="Phòng khám Sức khỏe Dự phòng",
+        nav_upload="Nhập tệp CSV",
+        upload_heading="Nhập tệp kết quả xét nghiệm máu (CSV)",
+        upload_description=(
+            "Tải lên tệp CSV từ phòng xét nghiệm để hệ thống tự động quy đổi đơn vị, "
+            "kiểm tra miền hợp lý, phát hiện trùng lặp và phân loại hồ sơ sẵn sàng in báo cáo."
+        ),
+        upload_file_label="Chọn tệp CSV xét nghiệm",
+        upload_file_hint="Định dạng .csv (UTF-8), tối đa 5 MB, gồm đầy đủ 19 cột theo mẫu phòng xét nghiệm.",
+        upload_submit_btn="Nhập tệp và phân loại",
+        upload_submitting_btn="Đang xử lý...",
+        error_file_too_large="Tệp vượt quá dung lượng tối đa 5 MB.",
+        error_no_file="Vui lòng chọn một tệp CSV hợp lệ trước khi tải lên.",
+        recent_batches_heading="Các tệp kết quả đã nhập gần đây",
+        recent_batches_empty="Chưa có tệp kết quả nào được tải lên.",
+        col_batch_file="Tên tệp",
+        col_uploaded_at="Thời gian nhập",
+        col_summary="Phân loại",
+        col_actions="Thao tác",
+        btn_open_batch="Xem danh sách",
+        batch_heading_prefix="Danh sách khách hàng",
+        btn_back_upload="← Nhập tệp khác",
+        btn_back_batch="← Quay lại danh sách khách",
+        stat_total="Tổng số hồ sơ",
+        stat_ready="Sẵn sàng",
+        stat_missing="Thiếu dữ liệu",
+        stat_review="Cần kiểm tra lại",
+        col_row="Dòng CSV",
+        col_client_code="Mã khách",
+        col_sample_date="Ngày lấy mẫu",
+        col_status="Trạng thái",
+        col_reason="Lý do",
+        col_approval="Duyệt bác sĩ",
+        reason_ready_default="Đủ 9 chỉ số và nằm trong miền hợp lý.",
+        approval_approved="Đã duyệt",
+        approval_pending="Chờ duyệt",
+        approval_na="—",
+        btn_doctor_view="Xem & duyệt",
+        btn_inspect_record="Kiểm tra",
+        btn_patient_report="In báo cáo",
+        btn_patient_report_preview="Xem trước",
+        doctor_heading="Màn hình bác sĩ — Kiểm tra & Duyệt hồ sơ",
+        doctor_formula_note="Công thức ước tính: PhenoAge (Levine et al., 2018), mẫu số 0,090165.",
+        patient_info_heading="Thông tin khách hàng",
+        label_client_code="Mã khách",
+        label_full_name="Họ tên",
+        label_dob="Ngày sinh",
+        label_sex="Giới tính",
+        label_sample_date="Ngày lấy mẫu",
+        label_status="Trạng thái",
+        label_chrono_age="Tuổi theo năm sinh",
+        label_bio_age_doctor="Tuổi sinh học (PhenoAge)",
+        label_delta="Chênh lệch",
+        label_years="tuổi",
+        reasons_heading="Lý do chưa sẵn sàng in báo cáo",
+        flags_heading_doctor="Cảnh báo lâm sàng (Mục “Điều nên trao đổi với bác sĩ”)",
+        no_flags_doctor="Không có chỉ số nào chạm ngưỡng cảnh báo.",
+        biomarker_table_heading="Bảng 9 chỉ số xét nghiệm máu",
+        col_biomarker="Chỉ số",
+        col_raw_value="Giá trị & đơn vị gốc",
+        col_std_value="Đơn vị chuẩn",
+        col_plausible_range="Miền hợp lý",
+        col_marker_status="Đánh giá",
+        marker_ok="Hợp lệ",
+        marker_out_of_range="Ngoài miền hợp lý",
+        marker_flagged="Có cờ lưu ý",
+        approval_section_heading="Phê duyệt của bác sĩ trước khi in",
+        approval_not_ready_note=(
+            "Hồ sơ này không ở trạng thái Sẵn sàng nên không thể duyệt hoặc in báo cáo. "
+            "Vui lòng kiểm tra lại dữ liệu gốc với phòng xét nghiệm."
+        ),
+        approval_success_banner="Đã duyệt hồ sơ thành công. Báo cáo 1 trang đã sẵn sàng để mở và in PDF.",
+        approval_done_text="Đã duyệt lúc",
+        doctor_note_label="Ghi chú nội bộ",
+        doctor_note_placeholder="Ví dụ: Đã đối chiếu đơn vị gốc, hẹn khách trao đổi thêm về đường huyết...",
+        btn_approve_report="Duyệt báo cáo",
+        btn_update_note="Cập nhật ghi chú",
+        btn_open_printable_report="Mở báo cáo 1 trang (In PDF)",
+    ),
+    "en": WebUICopy(
+        app_title="Preventive Health Clinic",
+        nav_upload="Upload CSV",
+        upload_heading="Import Blood Lab Results (CSV)",
+        upload_description=(
+            "Upload a lab CSV batch to standardize units, check plausible ranges, "
+            "detect duplicate conflicts, and classify records ready for one-page reports."
+        ),
+        upload_file_label="Select lab CSV file",
+        upload_file_hint="UTF-8 .csv format, max 5 MB, containing all 19 required lab columns.",
+        upload_submit_btn="Upload & Classify",
+        upload_submitting_btn="Processing...",
+        error_file_too_large="File exceeds the 5 MB size limit.",
+        error_no_file="Please choose a valid CSV file before uploading.",
+        recent_batches_heading="Recent Uploaded CSV Files",
+        recent_batches_empty="No lab CSV files have been uploaded yet.",
+        col_batch_file="Filename",
+        col_uploaded_at="Uploaded (UTC)",
+        col_summary="Summary",
+        col_actions="Actions",
+        btn_open_batch="Open batch",
+        batch_heading_prefix="Client List",
+        btn_back_upload="← Upload another file",
+        btn_back_batch="← Back to client list",
+        stat_total="Total records",
+        stat_ready="Ready",
+        stat_missing="Missing data",
+        stat_review="Needs review",
+        col_row="CSV Row",
+        col_client_code="Client Code",
+        col_sample_date="Sample Date",
+        col_status="Status",
+        col_reason="Reason",
+        col_approval="Doctor Approval",
+        reason_ready_default="All 9 biomarkers present and within plausible ranges.",
+        approval_approved="Approved",
+        approval_pending="Pending",
+        approval_na="—",
+        btn_doctor_view="Review",
+        btn_inspect_record="Inspect",
+        btn_patient_report="Report",
+        btn_patient_report_preview="Preview",
+        doctor_heading="Doctor Review & Approval",
+        doctor_formula_note="Formula: PhenoAge (Levine et al., 2018), final denominator 0.090165.",
+        patient_info_heading="Patient Information",
+        label_client_code="Client Code",
+        label_full_name="Full Name",
+        label_dob="Date of Birth",
+        label_sex="Sex",
+        label_sample_date="Sample Date",
+        label_status="Status",
+        label_chrono_age="Chronological Age",
+        label_bio_age_doctor="Biological Age (PhenoAge)",
+        label_delta="Difference",
+        label_years="years",
+        reasons_heading="Reasons this record is not ready",
+        flags_heading_doctor="Clinical Follow-up Flags",
+        no_flags_doctor="No markers triggered a follow-up flag.",
+        biomarker_table_heading="9 Blood Test Markers",
+        col_biomarker="Biomarker",
+        col_raw_value="Raw Value & Unit",
+        col_std_value="Standardized",
+        col_plausible_range="Plausible Range",
+        col_marker_status="Check",
+        marker_ok="OK",
+        marker_out_of_range="Out of range",
+        marker_flagged="Flagged",
+        approval_section_heading="Doctor Approval Before Printing",
+        approval_not_ready_note=(
+            "This record is not in Ready status and cannot be approved or printed. "
+            "Please verify the source lab data."
+        ),
+        approval_success_banner="Record approved. The one-page patient report is now unlocked for printing.",
+        approval_done_text="Approved at",
+        doctor_note_label="Internal doctor note (optional — not printed on client report)",
+        doctor_note_placeholder="e.g., Verified original units, discuss fasting glucose at follow-up...",
+        btn_approve_report="Approve Report",
+        btn_update_note="Update Note",
+        btn_open_printable_report="Open 1-Page Report (Print PDF)",
     ),
 }

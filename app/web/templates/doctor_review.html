@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}{{ view.client_code }} — {{ ui.doctor_heading }}{% endblock %}
+
+{% block content %}
+<div class="page-top">
+  <div>
+    <a class="back-link" href="/batches/{{ view.batch_id }}?lang={{ lang }}">{{ ui.btn_back_batch }}</a>
+    <h1>{{ ui.doctor_heading }}</h1>
+    <p class="muted">{{ ui.doctor_formula_note }}</p>
+  </div>
+</div>
+
+{% if just_approved %}
+<div class="alert alert-success" role="status">
+  {{ ui.approval_success_banner }}
+</div>
+{% endif %}
+
+<section class="card">
+  <h2>{{ ui.patient_info_heading }}</h2>
+  <dl class="meta-grid">
+    <div>
+      <dt>{{ ui.label_client_code }}</dt>
+      <dd class="mono strong">{{ view.client_code }}</dd>
+    </div>
+    <div>
+      <dt>{{ ui.label_full_name }}</dt>
+      <dd>{{ view.full_name or '—' }}</dd>
+    </div>
+    <div>
+      <dt>{{ ui.label_dob }}</dt>
+      <dd class="num">{{ view.dob_raw or '—' }}</dd>
+    </div>
+    <div>
+      <dt>{{ ui.label_sex }}</dt>
+      <dd>{{ view.sex or '—' }}</dd>
+    </div>
+    <div>
+      <dt>{{ ui.label_sample_date }}</dt>
+      <dd class="num">{{ view.sample_date_raw or '—' }}</dd>
+    </div>
+    <div>
+      <dt>{{ ui.label_status }}</dt>
+      <dd>
+        {% if view.status.value == 'READY' %}
+          <span class="badge badge-ready">{{ view.status_label }}</span>
+        {% elif view.status.value == 'MISSING_DATA' %}
+          <span class="badge badge-missing">{{ view.status_label }}</span>
+        {% else %}
+          <span class="badge badge-review">{{ view.status_label }}</span>
+        {% endif %}
+      </dd>
+    </div>
+  </dl>
+</section>
+
+{% if view.can_approve %}
+<section class="stats-grid stats-grid-3" aria-label="PhenoAge summary">
+  <div class="stat-card">
+    <span class="stat-label">{{ ui.label_chrono_age }}</span>
+    <span class="stat-value num">{{ view.chronological_age_display }} <small>{{ ui.label_years }}</small></span>
+  </div>
+  <div class="stat-card stat-primary">
+    <span class="stat-label">{{ ui.label_bio_age_doctor }}</span>
+    <span class="stat-value num">{{ view.biological_age_display }} <small>{{ ui.label_years }}</small></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">{{ ui.label_delta }}</span>
+    <span class="stat-value num">{{ view.age_delta_display }} <small>{{ ui.label_years }}</small></span>
+  </div>
+</section>
+{% else %}
+<section class="card card-alert">
+  <h2>{{ ui.reasons_heading }}</h2>
+  <ul class="reason-list">
+    {% for reason in view.reasons %}
+    <li>{{ reason }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if view.can_approve %}
+<section class="card">
+  <h2>{{ ui.flags_heading_doctor }}</h2>
+  {% if view.flags %}
+  <ul class="flag-list">
+    {% for flag in view.flags %}
+    <li class="flag-item">{{ flag }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">{{ ui.no_flags_doctor }}</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{{ ui.biomarker_table_heading }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ ui.col_biomarker }}</th>
+          <th scope="col" class="num-col">{{ ui.col_raw_value }}</th>
+          <th scope="col" class="num-col">{{ ui.col_std_value }}</th>
+          <th scope="col" class="num-col">{{ ui.col_plausible_range }}</th>
+          <th scope="col">{{ ui.col_marker_status }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in view.biomarkers %}
+        <tr class="{% if row.is_out_of_range %}row-danger{% elif row.is_flagged %}row-warning{% endif %}">
+          <td class="strong">{{ row.label }}</td>
+          <td class="num num-col">{{ row.raw_value }} {% if row.raw_unit %}<span class="muted">{{ row.raw_unit }}</span>{% endif %}</td>
+          <td class="num num-col strong">
+            {{ row.standard_value_display }}
+            {% if row.standard_value_display != '—' %}
+              <span class="muted">{{ row.standard_unit }}</span>
+            {% endif %}
+          </td>
+          <td class="num num-col muted">{{ row.plausible_range_display }} {{ row.standard_unit }}</td>
+          <td>
+            {% if row.is_out_of_range %}
+              <span class="badge badge-review">{{ ui.marker_out_of_range }}</span>
+            {% elif row.is_flagged %}
+              <span class="badge badge-missing">{{ ui.marker_flagged }}</span>
+            {% elif row.standard_value_display == '—' %}
+              <span class="muted">—</span>
+            {% else %}
+              <span class="badge badge-ready">{{ ui.marker_ok }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card approval-card">
+  <h2>{{ ui.approval_section_heading }}</h2>
+
+  {% if not view.can_approve %}
+  <div class="alert alert-warning" role="note">
+    {{ ui.approval_not_ready_note }}
+  </div>
+  {% else %}
+    {% if view.is_approved %}
+    <div class="approval-status-bar">
+      <span class="badge badge-approved">{{ ui.approval_approved }}</span>
+      <span class="muted num">
+        {{ ui.approval_done_text }}:
+        {{ view.approved_at | format_dt(lang) }}
+      </span>
+      <a
+        class="btn btn-primary"
+        href="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/report?lang={{ lang }}"
+      >
+        {{ ui.btn_open_printable_report }}
+      </a>
+    </div>
+    {% endif %}
+
+    <form
+      action="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/approve"
+      method="post"
+      class="approval-form"
+      data-lock-submit
+    >
+      <input type="hidden" name="lang" value="{{ lang }}">
+      <div class="form-group">
+        <label for="doctor-note-input" class="form-label">{{ ui.doctor_note_label }}</label>
+        <textarea
+          id="doctor-note-input"
+          name="doctor_note"
+          rows="2"
+          class="text-input"
+          placeholder="{{ ui.doctor_note_placeholder }}"
+        >{{ view.doctor_note or '' }}</textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          {% if view.is_approved %}{{ ui.btn_update_note }}{% else %}{{ ui.btn_approve_report }}{% endif %}
+        </button>
+        {% if not view.is_approved %}
+        <a
+          class="btn btn-outline"
+          href="/batches/{{ view.batch_id }}/clients/{{ view.client_code | urlencode }}/{{ view.record_id }}/report?lang={{ lang }}"
+        >
+          {{ ui.btn_patient_report_preview }}
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

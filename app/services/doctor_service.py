@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import logging
 import math
 
@@ -121,6 +121,27 @@ class PatientReportView:
     is_approved: bool
     can_print: bool
     approved_at: datetime | None
+
+
+def format_date_display(raw_date: str, lang: Lang) -> str:
+    """Format ISO YYYY-MM-DD as DD/MM/YYYY for Vietnamese display; preserve raw if invalid."""
+    text = (raw_date or "").strip()
+    if not text:
+        return "—"
+    if lang == "vi":
+        try:
+            return date.fromisoformat(text).strftime("%d/%m/%Y")
+        except ValueError:
+            return text
+    return text
+
+
+def format_sex_display(raw_sex: str, lang: Lang) -> str:
+    """Format F/M sex code into human-friendly Vietnamese or English label."""
+    code = (raw_sex or "").strip().upper()
+    if lang == "vi":
+        return {"F": "Nữ", "M": "Nam"}.get(code, raw_sex or "—")
+    return {"F": "Female", "M": "Male"}.get(code, raw_sex or "—")
 
 
 def _format_standard_value(value: float) -> str:
@@ -244,9 +265,9 @@ def build_doctor_view(record: LabRecord, lang: str | None = "vi") -> DoctorView:
         row_number=record.row_number,
         client_code=record.client_code,
         full_name=record.full_name,
-        dob_raw=record.dob_raw,
-        sex=record.sex,
-        sample_date_raw=record.sample_date_raw,
+        dob_raw=format_date_display(record.dob_raw, resolved_lang),
+        sex=format_sex_display(record.sex, resolved_lang),
+        sample_date_raw=format_date_display(record.sample_date_raw, resolved_lang),
         status=status_enum,
         status_label=status_enum.label_vi if resolved_lang == "vi" else status_enum.label_en,
         reasons=tuple(r.get(reason_field, "") for r in (record.reasons or [])),
@@ -325,9 +346,9 @@ def build_patient_report_view(record: LabRecord, lang: str | None = "vi") -> Pat
         batch_id=record.batch_id,
         client_code=record.client_code,
         full_name=record.full_name,
-        dob_raw=record.dob_raw,
-        sex=record.sex,
-        sample_date_raw=record.sample_date_raw,
+        dob_raw=format_date_display(record.dob_raw, resolved_lang),
+        sex=format_sex_display(record.sex, resolved_lang),
+        sample_date_raw=format_date_display(record.sample_date_raw, resolved_lang),
         chronological_age_display=f"{chrono:.1f}",
         biological_age_display=f"{bio:.1f}",
         age_delta_display=f"{delta:+.1f}",

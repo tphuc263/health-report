@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ui.upload_heading }} — {{ ui.app_title }}{% endblock %}
+
+{% block content %}
+<section class="card upload-card">
+  <h1>{{ ui.upload_heading }}</h1>
+  <p class="lead">{{ ui.upload_description }}</p>
+
+  {% if error_message %}
+  <div class="alert alert-danger" role="alert">
+    {{ error_message }}
+  </div>
+  {% endif %}
+
+  <form
+    action="/batches/upload"
+    method="post"
+    enctype="multipart/form-data"
+    class="upload-form"
+    data-lock-submit
+  >
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <div class="form-group">
+      <label for="csv-file-input" class="form-label">{{ ui.upload_file_label }}</label>
+      <input
+        id="csv-file-input"
+        name="file"
+        type="file"
+        accept=".csv,text/csv"
+        class="file-input"
+        required
+      >
+      <p class="form-hint">{{ ui.upload_file_hint }}</p>
+    </div>
+    <button
+      type="submit"
+      class="btn btn-primary"
+      data-submitting-text="{{ ui.upload_submitting_btn }}"
+    >
+      {{ ui.upload_submit_btn }}
+    </button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ ui.recent_batches_heading }}</h2>
+  {% if batches %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">{{ ui.col_batch_file }}</th>
+          <th scope="col">{{ ui.col_uploaded_at }}</th>
+          <th scope="col">{{ ui.col_summary }}</th>
+          <th scope="col">{{ ui.col_actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for batch in batches %}
+        <tr>
+          <td class="num">{{ batch.id }}</td>
+          <td class="mono">{{ batch.filename }}</td>
+          <td class="num">{{ batch.uploaded_at | format_dt(lang) }}</td>
+          <td>
+            <span class="pill pill-ready num">{{ ui.stat_ready }}: {{ batch.ready_count }}</span>
+            <span class="pill pill-missing num">{{ ui.stat_missing }}: {{ batch.missing_count }}</span>
+            <span class="pill pill-review num">{{ ui.stat_review }}: {{ batch.review_count }}</span>
+          </td>
+          <td>
+            <a class="btn btn-secondary btn-sm" href="/batches/{{ batch.id }}?lang={{ lang }}">
+              {{ ui.btn_open_batch }}
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">{{ ui.recent_batches_empty }}</p>
+  {% endif %}
+</section>
+{% endblock %}

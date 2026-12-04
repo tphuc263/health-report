@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ui.batch_heading_prefix }} #{{ batch.id }} — {{ ui.app_title }}{% endblock %}
+
+{% block content %}
+<div class="page-top">
+  <div>
+    <a class="back-link" href="/?lang={{ lang }}">{{ ui.btn_back_upload }}</a>
+    <h1>{{ ui.batch_heading_prefix }} #{{ batch.id }}</h1>
+    <p class="muted mono">{{ batch.filename }}</p>
+  </div>
+</div>
+
+<section class="stats-grid" aria-label="Batch summary">
+  <div class="stat-card">
+    <span class="stat-label">{{ ui.stat_total }}</span>
+    <span class="stat-value num">{{ batch.total_rows }}</span>
+  </div>
+  <div class="stat-card stat-ready">
+    <span class="stat-label">{{ ui.stat_ready }}</span>
+    <span class="stat-value num">{{ batch.ready_count }}</span>
+  </div>
+  <div class="stat-card stat-missing">
+    <span class="stat-label">{{ ui.stat_missing }}</span>
+    <span class="stat-value num">{{ batch.missing_count }}</span>
+  </div>
+  <div class="stat-card stat-review">
+    <span class="stat-label">{{ ui.stat_review }}</span>
+    <span class="stat-value num">{{ batch.review_count }}</span>
+  </div>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ ui.col_row }}</th>
+          <th scope="col">{{ ui.col_client_code }}</th>
+          <th scope="col">{{ ui.col_sample_date }}</th>
+          <th scope="col">{{ ui.col_status }}</th>
+          <th scope="col">{{ ui.col_reason }}</th>
+          <th scope="col">{{ ui.col_approval }}</th>
+          <th scope="col">{{ ui.col_actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td class="num muted">{{ rec.row_number }}</td>
+          <td class="mono strong">{{ rec.client_code or '—' }}</td>
+          <td class="num">{{ rec.sample_date }}</td>
+          <td>
+            {% if rec.status == 'READY' %}
+              <span class="badge badge-ready">{{ rec.status_label }}</span>
+            {% elif rec.status == 'MISSING_DATA' %}
+              <span class="badge badge-missing">{{ rec.status_label }}</span>
+            {% else %}
+              <span class="badge badge-review">{{ rec.status_label }}</span>
+            {% endif %}
+          </td>
+          <td class="reason-cell">
+            {% if rec.reasons %}
+              <ul class="reason-list">
+                {% for reason in rec.reasons %}
+                <li>{{ reason }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <span>{{ ui.reason_ready_default }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not rec.is_ready %}
+              <span class="muted">{{ ui.approval_na }}</span>
+            {% elif rec.is_approved %}
+              <span class="badge badge-approved">{{ ui.approval_approved }}</span>
+            {% else %}
+              <span class="badge badge-pending">{{ ui.approval_pending }}</span>
+            {% endif %}
+          </td>
+          <td class="actions-cell">
+            <div class="actions-group">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="/batches/{{ batch.id }}/clients/{{ rec.client_code | urlencode }}/{{ rec.id }}/doctor?lang={{ lang }}"
+              >
+                {% if rec.is_ready %}{{ ui.btn_doctor_view }}{% else %}{{ ui.btn_inspect_record }}{% endif %}
+              </a>
+              {% if rec.is_ready %}
+                <a
+                  class="btn {% if rec.is_approved %}btn-primary{% else %}btn-outline{% endif %} btn-sm"
+                  href="/batches/{{ batch.id }}/clients/{{ rec.client_code | urlencode }}/{{ rec.id }}/report?lang={{ lang }}"
+                >
+                  {% if rec.is_approved %}{{ ui.btn_patient_report }}{% else %}{{ ui.btn_patient_report_preview }}{% endif %}
+                </a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

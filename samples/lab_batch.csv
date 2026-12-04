@@ -1,0 +1,9 @@
+client_code,full_name,phone,dob,sex,sample_date,albumin,albumin_unit,creatinine,creatinine_unit,glucose,glucose_unit,crp,crp_unit,lymph_pct,mcv_fl,rdw_pct,alp_u_l,wbc_10e3_ul
+BGT-001,Trần Thị Mẫu,+84-000-000-001,1968-04-12,F,2026-11-20,44,g/L,70,umol/L,5.2,mmol/L,1.2,mg/L,32,90,12.8,70,5.8
+BGT-002,Nguyễn Văn Thử,+84-000-000-002,1959-09-30,M,2026-11-21,4.1,g/dL,1.1,mg/dL,112,mg/dL,3.5,mg/L,25,93,13.9,88,7.1
+BGT-003,Lê Thị Ví Dụ,+84-000-000-003,1972-01-05,F,2026-11-22,46,g/L,62,umol/L,4.9,mmol/L,0.4,mg/dL,35,88,12.4,61,5.1
+BGT-004,Phạm Văn Giả,+84-000-000-004,1955-06-18,M,2026-11-22,39,g/L,115,umol/L,7.8,mmol/L,8.0,mg/L,20,96,14.6,104,8.4
+BGT-005,Hoàng Thị Mô Phỏng,+84-000-000-005,1963-02-28,F,2026-11-23,43,g/L,68,umol/L,5.0,mmol/L,<0.2,mg/L,30,91,13.0,66,6.0
+BGT-006,Đỗ Văn Hư Cấu,+84-000-000-006,1961-12-01,M,2026-11-23,42,g/L,88,umol/L,5.6,mmol/L,2.1,mg/L,28,92,,79,6.6
+BGT-007,Vũ Thị Thí Điểm,+84-000-000-007,1966-07-15,F,2026-11-24,45,g/L,64,umol/L,52,mmol/L,1.0,mg/L,33,89,12.9,58,5.4
+BGT-002,Nguyễn Văn Thử,+84-000-000-002,1959-09-30,M,2026-11-21,4.1,g/dL,1.1,mg/dL,118,mg/dL,3.5,mg/L,25,93,13.9,88,7.1

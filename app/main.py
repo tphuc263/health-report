@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.core.logging import log_safe_event, setup_logging
 from app.db.database import check_db_connection, engine, init_db
+from app.web.routes import router as web_router
 
 logger = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).resolve().parent / "web" / "static"
@@ -37,6 +38,8 @@ def create_app() -> FastAPI:
 
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    app.include_router(web_router)
 
     @app.get("/health", tags=["system"])
     def health_check() -> dict[str, str]:

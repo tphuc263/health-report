@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ ui.app_title }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/?lang={{ lang }}">
+        <span class="brand-mark" aria-hidden="true">+</span>
+        <span class="brand-name">{{ ui.app_title }}</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="/?lang={{ lang }}">{{ ui.nav_upload }}</a>
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <a
+            href="{{ current_path }}?lang=vi{% if extra_query %}&{{ extra_query }}{% endif %}"
+            class="lang-btn {% if lang == 'vi' %}is-active{% endif %}"
+            {% if lang == 'vi' %}aria-current="page"{% endif %}
+          >VI</a>
+          <a
+            href="{{ current_path }}?lang=en{% if extra_query %}&{{ extra_query }}{% endif %}"
+            class="lang-btn {% if lang == 'en' %}is-active{% endif %}"
+            {% if lang == 'en' %}aria-current="page"{% endif %}
+          >EN</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    document.querySelectorAll('form[data-lock-submit]').forEach(function (form) {
+      form.addEventListener('submit', function () {
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) {
+          btn.disabled = true;
+          if (btn.dataset.submittingText) {
+            btn.textContent = btn.dataset.submittingText;
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
