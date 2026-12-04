@@ -23,7 +23,13 @@ from app.services.i18n import (
     Lang,
     PatientReportCopy,
     REPORT_COPY,
+    format_fallback_reason,
     normalize_lang,
+)
+from app.services.narrative_service import (
+    NarrativeResult,
+    SOURCE_OLLAMA_VERIFIED,
+    build_fallback_result,
 )
 
 logger = logging.getLogger(__name__)
@@ -47,6 +53,20 @@ class RecordNotFoundError(LookupError):
 
 class RecordNotReadyError(ValueError):
     """Raised when attempting to approve or render a patient report for a non-READY record."""
+
+
+@dataclass(frozen=True)
+class NarrativeView:
+    text: str
+    source: str
+    is_ollama_verified: bool
+    model_name: str
+    input_hash_short: str
+    verified_numbers: tuple[str, ...]
+    cache_hit: bool
+    is_cached_entry: bool
+    fallback_reason_code: str | None
+    fallback_reason_label: str | None
 
 
 @dataclass(frozen=True)
@@ -85,6 +105,7 @@ class DoctorView:
     is_approved: bool
     approved_at: datetime | None
     doctor_note: str | None
+    narrative: NarrativeView | None = None
 
 
 @dataclass(frozen=True)
@@ -121,6 +142,7 @@ class PatientReportView:
     is_approved: bool
     can_print: bool
     approved_at: datetime | None
+    narrative: NarrativeView | None = None
 
 
 def format_date_display(raw_date: str, lang: Lang) -> str:
@@ -207,7 +229,32 @@ def approve_record(
     return record
 
 
-def build_doctor_view(record: LabRecord, lang: str | None = "vi") -> DoctorView:
+def _to_narrative_view(result: NarrativeResult, lang: Lang) -> NarrativeView:
+    is_transient = (
+        result.source != SOURCE_OLLAMA_VERIFIED
+        and not result.cache_hit
+        and result.fallback_reason in ("ollama_unavailable", "ollama_disabled")
+    )
+    return NarrativeView(
+        text=result.text,
+        source=result.source,
+        is_ollama_verified=(result.source == SOURCE_OLLAMA_VERIFIED),
+        model_name=result.model_name,
+        input_hash_short=result.input_hash[:12],
+        verified_numbers=result.verified_numbers,
+        cache_hit=result.cache_hit,
+        is_cached_entry=not is_transient,
+        fallback_reason_code=result.fallback_reason,
+        fallback_reason_label=format_fallback_reason(result.fallback_reason, lang),
+    )
+
+
+def build_doctor_view(
+    record: LabRecord,
+    lang: str | None = "vi",
+    *,
+    narrative: NarrativeResult | None = None,
+) -> DoctorView:
     """Build a typed ViewModel for the Doctor Review screen (PhenoAge terminology allowed)."""
     resolved_lang = normalize_lang(lang)
     labels = BIOMARKER_LABELS_VI if resolved_lang == "vi" else BIOMARKER_LABELS_EN
@@ -258,6 +305,11 @@ def build_doctor_view(record: LabRecord, lang: str | None = "vi") -> DoctorView:
         else None
     )
 
+    narrative_view: NarrativeView | None = None
+    if is_ready:
+        resolved_narrative = narrative or build_fallback_result(record, lang=resolved_lang)
+        narrative_view = _to_narrative_view(resolved_narrative, resolved_lang)
+
     return DoctorView(
         lang=resolved_lang,
         record_id=record.id,
@@ -280,10 +332,16 @@ def build_doctor_view(record: LabRecord, lang: str | None = "vi") -> DoctorView:
         is_approved=record.is_approved,
         approved_at=record.approved_at,
         doctor_note=record.doctor_note,
+        narrative=narrative_view,
     )
 
 
-def build_patient_report_view(record: LabRecord, lang: str | None = "vi") -> PatientReportView:
+def build_patient_report_view(
+    record: LabRecord,
+    lang: str | None = "vi",
+    *,
+    narrative: NarrativeResult | None = None,
+) -> PatientReportView:
     """Build a typed ViewModel for the one-page patient report.
 
     Strictly requires record.status == RecordStatus.READY (never relies on
@@ -339,6 +397,9 @@ def build_patient_report_view(record: LabRecord, lang: str | None = "vi") -> Pat
         for key in _ORDERED_BIOMARKERS
     )
 
+    resolved_narrative = narrative or build_fallback_result(record, lang=resolved_lang)
+    narrative_view = _to_narrative_view(resolved_narrative, resolved_lang)
+
     return PatientReportView(
         lang=resolved_lang,
         copy=copy,
@@ -362,4 +423,5 @@ def build_patient_report_view(record: LabRecord, lang: str | None = "vi") -> Pat
         is_approved=record.is_approved,
         can_print=record.is_approved,
         approved_at=record.approved_at,
+        narrative=narrative_view,
     )

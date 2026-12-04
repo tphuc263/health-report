@@ -139,6 +139,56 @@
   </div>
 </section>
 
+{% if view.can_approve and view.narrative %}
+<section class="card narrative-review-card">
+  <div class="narrative-card-header">
+    <h2>{{ ui.narrative_section_heading }}</h2>
+    {% if view.narrative.is_ollama_verified %}
+      <span class="badge badge-ready">{{ ui.narrative_source_ollama }}</span>
+    {% else %}
+      <span class="badge badge-missing">{{ ui.narrative_source_fallback }}</span>
+    {% endif %}
+  </div>
+  <blockquote class="narrative-preview-quote">{{ view.narrative.text }}</blockquote>
+  <dl class="narrative-meta-grid">
+    <div>
+      <dt>{{ ui.narrative_label_model }}</dt>
+      <dd class="mono">{{ view.narrative.model_name }}</dd>
+    </div>
+    <div>
+      <dt>{{ ui.narrative_label_cache }}</dt>
+      <dd>
+        {% if view.narrative.cache_hit %}
+          {{ ui.narrative_cache_hit }}
+        {% elif view.narrative.is_cached_entry %}
+          {{ ui.narrative_cache_miss }}
+        {% else %}
+          {{ ui.narrative_cache_transient }}
+        {% endif %}
+      </dd>
+    </div>
+    <div>
+      <dt>{{ ui.narrative_label_hash }}</dt>
+      <dd class="mono">{{ view.narrative.input_hash_short }}</dd>
+    </div>
+  </dl>
+  {% if view.narrative.verified_numbers %}
+  <p class="narrative-verified-line">
+    <strong>{{ ui.narrative_label_verified_numbers }}:</strong>
+    {% for num in view.narrative.verified_numbers %}
+      <span class="num-chip mono">{{ num }}</span>
+    {% endfor %}
+  </p>
+  {% endif %}
+  {% if view.narrative.fallback_reason_label %}
+  <p class="narrative-fallback-note muted">
+    <strong>{{ ui.narrative_label_fallback_reason }}:</strong>
+    {{ view.narrative.fallback_reason_label }}
+  </p>
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="card approval-card">
   <h2>{{ ui.approval_section_heading }}</h2>
 

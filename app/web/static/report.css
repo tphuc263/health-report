@@ -160,14 +160,14 @@ body {
   width: 210mm;
   min-height: 297mm;
   margin: 16px auto 28px;
-  padding: 8mm 10mm;
+  padding: 7mm 10mm;
   background: var(--surface);
   border: 1px solid var(--border);
   font-size: 12pt;
-  line-height: 1.24;
+  line-height: 1.22;
   display: flex;
   flex-direction: column;
-  gap: 2.8mm;
+  gap: 2.3mm;
 }
 
 .sheet-header {
@@ -234,7 +234,7 @@ body {
 .age-section {
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 2.4mm 3.5mm;
+  padding: 2mm 3.2mm;
   background: #f8fafc;
 }
 
@@ -242,7 +242,7 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2.5mm;
-  margin-bottom: 2mm;
+  margin-bottom: 1.7mm;
 }
 
 .age-kpi {
@@ -302,8 +302,8 @@ body {
 .age-bars {
   display: flex;
   flex-direction: column;
-  gap: 1.4mm;
-  margin-bottom: 1.5mm;
+  gap: 1.2mm;
+  margin-bottom: 1.6mm;
 }
 
 .bar-row {
@@ -349,10 +349,31 @@ body {
   font-weight: 700;
 }
 
-.age-summary {
+.narrative-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3pt solid var(--primary);
+  border-radius: 4px;
+  padding: 1.3mm 2.4mm;
+}
+
+.narrative-box.narrative-older {
+  border-left-color: var(--older);
+}
+
+.narrative-text {
   margin: 0;
   font-size: 12pt;
+  line-height: 1.2;
   color: var(--text-main);
+}
+
+.narrative-lead {
+  color: var(--primary);
+}
+
+.narrative-box.narrative-older .narrative-lead {
+  color: var(--older);
 }
 
 /* Biomarkers table (9 rows, strictly 12pt) */
@@ -372,7 +393,7 @@ body {
 
 .markers-table th,
 .markers-table td {
-  padding: 1.2mm 1.8mm;
+  padding: 1.05mm 1.8mm;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
@@ -499,7 +520,7 @@ body {
     min-height: 0;
     max-height: 297mm;
     margin: 0;
-    padding: 8mm 10mm;
+    padding: 7mm 10mm;
     border: none;
     overflow: hidden;
   }

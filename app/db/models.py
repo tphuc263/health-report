@@ -98,3 +98,34 @@ class LabRecord(Base):
     )
 
     batch: Mapped[LabBatch] = relationship("LabBatch", back_populates="records")
+
+
+class NarrativeCache(Base):
+    """Deterministic PostgreSQL cache for verified AI narratives (keyed by input SHA-256).
+
+    Stores zero PII: only canonical clinical input hashes, model metadata,
+    verified numeric tokens, and the patient-safe narrative text.
+    """
+
+    __tablename__ = "narrative_cache"
+    __table_args__ = (
+        CheckConstraint(
+            "source IN ('ollama_verified', 'template_fallback')",
+            name="ck_narrative_cache_source",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    lang: Mapped[str] = mapped_column(String(8), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    narrative_text: Mapped[str] = mapped_column(Text, nullable=False)
+    verified_numbers: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    fallback_reason: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )

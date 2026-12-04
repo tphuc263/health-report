@@ -123,12 +123,13 @@ class TestDoctorReviewAndApprovalRoutes:
         batch_id = self._upload_sample_batch(web_client)
         batch_html = web_client.get(f"/batches/{batch_id}?lang=vi").text
 
-        # BGT-001 (READY): Doctor view shows PhenoAge 48.4 and Approve button
+        # BGT-001 (READY): Doctor view shows PhenoAge 48.4, narrative verification card, and Approve button
         bgt001_url = self._extract_doctor_url(batch_html, "BGT-001")
         doc_001 = web_client.get(bgt001_url)
         assert doc_001.status_code == 200
         assert "PhenoAge" in doc_001.text
         assert "48.4" in doc_001.text
+        assert "narrative-review-card" in doc_001.text
         assert "Duyệt báo cáo" in doc_001.text
 
         # Approve BGT-001 -> 303 redirect with approved=1
@@ -153,11 +154,12 @@ class TestDoctorReviewAndApprovalRoutes:
         assert "43" in doc_005.text
         assert "Hợp lệ" in doc_005.text
 
-        # BGT-007 (NEEDS_REVIEW): Shows raw 52 mmol/L comparison, NO approve button, POST approve -> 400
+        # BGT-007 (NEEDS_REVIEW): Shows raw 52 mmol/L comparison, NO narrative card, NO approve button, POST approve -> 400
         bgt007_url = self._extract_doctor_url(batch_html, "BGT-007")
         doc_007 = web_client.get(bgt007_url)
         assert doc_007.status_code == 200
         assert "Ngoài miền hợp lý" in doc_007.text
+        assert "narrative-review-card" not in doc_007.text
         assert "Duyệt báo cáo" not in doc_007.text
 
         approve_007_url = bgt007_url.split("?")[0].replace("/doctor", "/approve")
@@ -233,6 +235,7 @@ class TestPatientReportRoute:
         assert 'class="is-unapproved"' in html_before
         assert 'id="print-report-btn" disabled' in html_before
         assert "Phạm Văn Giả" in html_before
+        assert "narrative-box" in html_before
         assert "7.8" in html_before
         assert "14.6" in html_before
 

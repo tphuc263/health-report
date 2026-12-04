@@ -75,6 +75,7 @@ class PatientReportCopy:
     print_blocked_title: str
     print_blocked_detail: str
     approved_footer_prefix: str
+    narrative_lead: str
 
 
 REPORT_COPY: dict[Lang, PatientReportCopy] = {
@@ -122,6 +123,7 @@ REPORT_COPY: dict[Lang, PatientReportCopy] = {
         print_blocked_title="Báo cáo chưa được bác sĩ duyệt",
         print_blocked_detail="Vui lòng kiểm tra và bấm Duyệt tại Màn hình bác sĩ trước khi in phát hành cho khách hàng.",
         approved_footer_prefix="Bác sĩ đã kiểm tra và duyệt lúc",
+        narrative_lead="Tóm tắt kết quả",
     ),
     "en": PatientReportCopy(
         title="Preventive Health Summary",
@@ -167,6 +169,7 @@ REPORT_COPY: dict[Lang, PatientReportCopy] = {
         print_blocked_title="Report awaiting doctor approval",
         print_blocked_detail="Please review and approve this record in the Doctor View before printing.",
         approved_footer_prefix="Reviewed and approved by doctor at",
+        narrative_lead="Summary",
     ),
 }
 
@@ -245,6 +248,17 @@ class WebUICopy:
     btn_approve_report: str
     btn_update_note: str
     btn_open_printable_report: str
+    narrative_section_heading: str
+    narrative_source_ollama: str
+    narrative_source_fallback: str
+    narrative_label_model: str
+    narrative_label_cache: str
+    narrative_cache_hit: str
+    narrative_cache_miss: str
+    narrative_cache_transient: str
+    narrative_label_hash: str
+    narrative_label_verified_numbers: str
+    narrative_label_fallback_reason: str
 
 
 WEB_COPY: dict[Lang, WebUICopy] = {
@@ -327,6 +341,17 @@ WEB_COPY: dict[Lang, WebUICopy] = {
         btn_approve_report="Duyệt báo cáo",
         btn_update_note="Cập nhật ghi chú",
         btn_open_printable_report="Mở báo cáo 1 trang (In PDF)",
+        narrative_section_heading="Đoạn diễn giải dành cho khách hàng (AI cục bộ & Hậu kiểm số liệu)",
+        narrative_source_ollama="AI cục bộ (Ollama) · Đã xác minh số liệu",
+        narrative_source_fallback="Mẫu chuẩn xác định (Fallback)",
+        narrative_label_model="Mô hình",
+        narrative_label_cache="Bộ nhớ đệm",
+        narrative_cache_hit="Khớp cache (cùng đầu vào)",
+        narrative_cache_miss="Mới tạo & đã lưu cache",
+        narrative_cache_transient="Chưa lưu (Fallback tạm thời)",
+        narrative_label_hash="Mã băm đầu vào",
+        narrative_label_verified_numbers="Số liệu đã đối chiếu khớp",
+        narrative_label_fallback_reason="Lý do dùng mẫu chuẩn",
     ),
     "en": WebUICopy(
         app_title="Preventive Health Clinic",
@@ -407,5 +432,53 @@ WEB_COPY: dict[Lang, WebUICopy] = {
         btn_approve_report="Approve Report",
         btn_update_note="Update Note",
         btn_open_printable_report="Open 1-Page Report (Print PDF)",
+        narrative_section_heading="Client Summary Narrative (Local AI & Numeric Grounding)",
+        narrative_source_ollama="Local AI (Ollama) · Numbers Verified",
+        narrative_source_fallback="Deterministic Template (Fallback)",
+        narrative_label_model="Model",
+        narrative_label_cache="Cache",
+        narrative_cache_hit="Cache hit (deterministic)",
+        narrative_cache_miss="Generated & cached",
+        narrative_cache_transient="Not cached (transient fallback)",
+        narrative_label_hash="Input hash",
+        narrative_label_verified_numbers="Verified numbers",
+        narrative_label_fallback_reason="Fallback reason",
     ),
 }
+
+
+_FALLBACK_REASON_LABELS: dict[Lang, dict[str, str]] = {
+    "vi": {
+        "ollama_unavailable": "Ollama cục bộ chưa chạy hoặc chưa tải mô hình — tự chuyển về mẫu chuẩn xác định.",
+        "ollama_disabled": "Chế độ Ollama đang tắt (OLLAMA_ENABLED=false) — dùng mẫu chuẩn xác định.",
+        "ungrounded_number": "Đầu ra AI chứa con số không khớp dữ liệu gốc — bộ hậu kiểm đã chặn và chuyển về mẫu chuẩn.",
+        "forbidden_term": "Đầu ra AI chứa từ bị cấm theo Mục 4.5 — bộ hậu kiểm đã chặn và chuyển về mẫu chuẩn.",
+        "diagnostic_claim": "Đầu ra AI chứa ngôn từ mang tính chẩn đoán bệnh — bộ hậu kiểm đã chặn.",
+        "tone_violation": "Đầu ra AI chưa đúng xưng hô Anh/Chị — đã chuyển về mẫu chuẩn.",
+        "length_out_of_bounds": "Đầu ra AI quá dài cho bố cục 1 trang A4 — đã chuyển về mẫu chuẩn.",
+        "invalid_format": "Đầu ra AI không đúng định dạng đoạn văn thuần — đã chuyển về mẫu chuẩn.",
+        "missing_required_numbers": "Đầu ra AI thiếu số liệu tuổi cốt lõi — đã chuyển về mẫu chuẩn.",
+        "missing_flagged_marker": "Đầu ra AI chưa nhắc chỉ số có cờ cảnh báo — đã chuyển về mẫu chuẩn.",
+        "empty_output": "Đầu ra AI trống — đã chuyển về mẫu chuẩn.",
+    },
+    "en": {
+        "ollama_unavailable": "Local Ollama is not running or model not pulled — automatically fell back to deterministic template.",
+        "ollama_disabled": "Ollama is disabled (OLLAMA_ENABLED=false) — using deterministic template.",
+        "ungrounded_number": "AI output contained an ungrounded or wrong-sign number — blocked by verifier.",
+        "forbidden_term": "AI output contained a Section 4.5 forbidden term — blocked by verifier.",
+        "diagnostic_claim": "AI output contained diagnostic phrasing — blocked by verifier.",
+        "tone_violation": "AI output did not follow required client addressing — fell back to template.",
+        "length_out_of_bounds": "AI output exceeded one-page A4 length limit — fell back to template.",
+        "invalid_format": "AI output contained unsupported markdown or line breaks — fell back to template.",
+        "missing_required_numbers": "AI output omitted core age numbers — fell back to template.",
+        "missing_flagged_marker": "AI output omitted flagged marker values — fell back to template.",
+        "empty_output": "AI output was empty — fell back to template.",
+    },
+}
+
+
+def format_fallback_reason(reason_code: str | None, lang: Lang) -> str | None:
+    """Return a clear, bilingual explanation for why deterministic fallback was used."""
+    if not reason_code:
+        return None
+    return _FALLBACK_REASON_LABELS[lang].get(reason_code, reason_code)
