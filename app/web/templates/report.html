@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ view.client_code }} — {{ view.copy.title }}</title>
-  <link rel="stylesheet" href="/static/report.css?v=5">
+  <link rel="stylesheet" href="/static/report.css?v=6">
 </head>
 <body class="{% if not view.can_print %}is-unapproved{% endif %}">
   <header class="report-toolbar no-print">
@@ -125,7 +125,12 @@
         </div>
       </div>
 
-      <p class="age-summary">{{ view.delta_summary }}</p>
+      <div class="narrative-box narrative-{{ view.delta_direction }}">
+        <p class="narrative-text">
+          <strong class="narrative-lead">{{ view.copy.narrative_lead }}:</strong>
+          {{ view.narrative.text if view.narrative else view.delta_summary }}
+        </p>
+      </div>
     </section>
 
     <section class="markers-section">

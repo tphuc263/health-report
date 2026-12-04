@@ -28,6 +28,7 @@ from app.services.doctor_service import (
     format_date_display,
 )
 from app.services.i18n import WEB_COPY, normalize_lang
+from app.services.narrative_service import get_or_generate_narrative
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -172,7 +173,12 @@ def doctor_review_page(
         raise HTTPException(status_code=404, detail="Record not found")
 
     ctx = _base_context(request, lang)
-    ctx["view"] = build_doctor_view(record, lang=ctx["lang"])
+    narrative = (
+        get_or_generate_narrative(db, record, lang=ctx["lang"])
+        if record.status == RecordStatus.READY.value
+        else None
+    )
+    ctx["view"] = build_doctor_view(record, lang=ctx["lang"], narrative=narrative)
     ctx["just_approved"] = approved == 1
     ctx["extra_query"] = "approved=1" if approved == 1 else ""
     return templates.TemplateResponse(request, "doctor_review.html", ctx)
@@ -231,7 +237,12 @@ def patient_report_page(
 
     resolved_lang = normalize_lang(lang)
     try:
-        report_view = build_patient_report_view(record, lang=resolved_lang)
+        narrative = (
+            get_or_generate_narrative(db, record, lang=resolved_lang)
+            if record.status == RecordStatus.READY.value
+            else None
+        )
+        report_view = build_patient_report_view(record, lang=resolved_lang, narrative=narrative)
     except RecordNotReadyError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
