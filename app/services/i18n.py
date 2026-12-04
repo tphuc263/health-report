@@ -259,6 +259,12 @@ class WebUICopy:
     narrative_label_hash: str
     narrative_label_verified_numbers: str
     narrative_label_fallback_reason: str
+    pagination_showing: str
+    pagination_prev: str
+    pagination_next: str
+    pagination_page_label: str
+    filter_empty_records: str
+    sort_date_tooltip: str
 
 
 WEB_COPY: dict[Lang, WebUICopy] = {
@@ -352,6 +358,12 @@ WEB_COPY: dict[Lang, WebUICopy] = {
         narrative_label_hash="Mã băm đầu vào",
         narrative_label_verified_numbers="Số liệu đã đối chiếu khớp",
         narrative_label_fallback_reason="Lý do dùng mẫu chuẩn",
+        pagination_showing="Hiển thị",
+        pagination_prev="← Trang trước",
+        pagination_next="Trang sau →",
+        pagination_page_label="Trang",
+        filter_empty_records="Không có hồ sơ nào thuộc trạng thái này.",
+        sort_date_tooltip="Bấm để sắp xếp theo ngày lấy mẫu",
     ),
     "en": WebUICopy(
         app_title="Preventive Health Clinic",
@@ -443,6 +455,12 @@ WEB_COPY: dict[Lang, WebUICopy] = {
         narrative_label_hash="Input hash",
         narrative_label_verified_numbers="Verified numbers",
         narrative_label_fallback_reason="Fallback reason",
+        pagination_showing="Showing",
+        pagination_prev="← Previous",
+        pagination_next="Next →",
+        pagination_page_label="Page",
+        filter_empty_records="No records match this status filter.",
+        sort_date_tooltip="Click to sort by sample date",
     ),
 }
 

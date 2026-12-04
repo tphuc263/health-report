@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -14,7 +14,8 @@ from app.db.database import get_db
 from app.domain.csv_ingestion import InvalidCSVError
 from app.domain.models import RecordStatus
 from app.services.batch_service import (
-    get_batch_with_records,
+    DEFAULT_PAGE_SIZE,
+    get_batch_records_page,
     get_record,
     ingest_csv_batch,
     list_batches,
@@ -119,18 +120,30 @@ def batch_detail_page(
     request: Request,
     batch_id: int,
     lang: str | None = Query(default="vi"),
+    status: str | None = Query(default=None),
+    sort: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=100),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    batch = get_batch_with_records(db, batch_id)
-    if batch is None:
+    page_data = get_batch_records_page(
+        db,
+        batch_id,
+        status=status,
+        sort=sort,
+        page=page,
+        page_size=page_size,
+    )
+    if page_data is None:
         raise HTTPException(status_code=404, detail="Batch not found")
 
+    batch = page_data.batch
     ctx = _base_context(request, lang)
     resolved_lang = ctx["lang"]
     reason_key = "message_vi" if resolved_lang == "vi" else "message_en"
 
     rows_view = []
-    for rec in batch.records:
+    for rec in page_data.records:
         status_enum = RecordStatus(rec.status)
         rows_view.append(
             {
@@ -149,8 +162,69 @@ def batch_detail_page(
             }
         )
 
+    def _batch_url(
+        *,
+        target_status: str | None = page_data.status_filter,
+        target_sort: str = page_data.sort_key,
+        target_page: int = 1,
+    ) -> str:
+        params: dict[str, Any] = {"lang": resolved_lang}
+        if target_status:
+            params["status"] = target_status
+        if target_sort and target_sort != "row_asc":
+            params["sort"] = target_sort
+        if target_page > 1:
+            params["page"] = target_page
+        if page_data.page_size != DEFAULT_PAGE_SIZE:
+            params["page_size"] = page_data.page_size
+        return f"/batches/{batch.id}?{urlencode(params)}"
+
+    next_date_sort = {
+        "row_asc": "date_desc",
+        "date_desc": "date_asc",
+        "date_asc": "row_asc",
+    }[page_data.sort_key]
+
+    extra_params: dict[str, Any] = {}
+    if page_data.status_filter:
+        extra_params["status"] = page_data.status_filter
+    if page_data.sort_key != "row_asc":
+        extra_params["sort"] = page_data.sort_key
+    if page_data.page > 1:
+        extra_params["page"] = page_data.page
+    if page_data.page_size != DEFAULT_PAGE_SIZE:
+        extra_params["page_size"] = page_data.page_size
+
+    start_item = (
+        (page_data.page - 1) * page_data.page_size + 1 if page_data.total_matching > 0 else 0
+    )
+    end_item = (
+        start_item + len(rows_view) - 1 if page_data.total_matching > 0 else 0
+    )
+
     ctx["batch"] = batch
     ctx["records"] = rows_view
+    ctx["active_status"] = page_data.status_filter
+    ctx["active_sort"] = page_data.sort_key
+    ctx["filter_urls"] = {
+        "ALL": _batch_url(target_status=None, target_page=1),
+        "READY": _batch_url(target_status=RecordStatus.READY.value, target_page=1),
+        "MISSING_DATA": _batch_url(target_status=RecordStatus.MISSING_DATA.value, target_page=1),
+        "NEEDS_REVIEW": _batch_url(target_status=RecordStatus.NEEDS_REVIEW.value, target_page=1),
+    }
+    ctx["date_sort_url"] = _batch_url(target_sort=next_date_sort, target_page=1)
+    ctx["pagination"] = {
+        "page": page_data.page,
+        "total_pages": page_data.total_pages,
+        "total_matching": page_data.total_matching,
+        "start_item": start_item,
+        "end_item": end_item,
+        "has_prev": page_data.page > 1,
+        "has_next": page_data.page < page_data.total_pages,
+        "prev_url": _batch_url(target_page=max(1, page_data.page - 1)),
+        "next_url": _batch_url(target_page=min(page_data.total_pages, page_data.page + 1)),
+    }
+    ctx["extra_query"] = urlencode(extra_params)
     return templates.TemplateResponse(request, "batch_detail.html", ctx)
 
 

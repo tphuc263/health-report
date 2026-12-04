@@ -97,6 +97,83 @@ class TestWebUploadAndBatchList:
         assert res_missing.status_code == 400
         assert "missing required columns" in res_missing.text.lower()
 
+    def test_batch_list_status_filter_and_date_sorting(self, web_client: TestClient) -> None:
+        res = web_client.post(
+            "/batches/upload",
+            files={"file": ("lab_batch.csv", LAB_BATCH_CSV.encode("utf-8"), "text/csv")},
+            data={"lang": "vi"},
+            follow_redirects=False,
+        )
+        batch_url = res.headers["location"].split("?")[0]
+
+        # Filter READY -> only BGT-001, BGT-003, BGT-004
+        ready_html = web_client.get(f"{batch_url}?lang=vi&status=READY").text
+        for code in ("BGT-001", "BGT-003", "BGT-004"):
+            assert code in ready_html
+        for excluded in ("BGT-002", "BGT-005", "BGT-006", "BGT-007"):
+            assert excluded not in ready_html
+
+        # Filter MISSING_DATA -> only BGT-006, single reason rendered without bullet <ul>
+        missing_html = web_client.get(f"{batch_url}?lang=vi&status=MISSING_DATA").text
+        assert "BGT-006" in missing_html
+        assert "BGT-001" not in missing_html
+        assert '<ul class="reason-list">' not in missing_html
+
+        # Sort by sample_date desc -> 2026-11-24 (BGT-007) appears before 2026-11-20 (BGT-001)
+        desc_html = web_client.get(f"{batch_url}?lang=vi&sort=date_desc").text
+        assert desc_html.index("BGT-007") < desc_html.index("BGT-001")
+        # Language switcher preserves sort param
+        assert "lang=en&sort=date_desc" in desc_html
+
+        # Sort by sample_date asc -> 2026-11-20 (BGT-001) appears before 2026-11-24 (BGT-007)
+        asc_html = web_client.get(f"{batch_url}?lang=vi&sort=date_asc").text
+        assert asc_html.index("BGT-001") < asc_html.index("BGT-007")
+
+    def test_batch_list_sql_pagination_and_multi_reason_bullets(
+        self, web_client: TestClient
+    ) -> None:
+        # 25 rows: first 24 READY, 25th row has 2 missing markers (multiple reasons -> bullet list)
+        rows = [HEADER]
+        for idx in range(1, 25):
+            rows.append(
+                f"P-{idx:03d},Khách {idx},+84-000-{idx:04d},1968-04-12,F,2026-11-20,"
+                "44,g/L,70,umol/L,5.2,mmol/L,1.2,mg/L,32,90,12.8,70,5.8"
+            )
+        rows.append(
+            "P-025,Khách 25,+84-000-0025,1968-04-12,F,2026-11-20,"
+            ",g/L,70,umol/L,5.2,mmol/L,1.2,mg/L,32,90,,70,5.8"
+        )
+        res = web_client.post(
+            "/batches/upload",
+            files={"file": ("large.csv", "\n".join(rows).encode("utf-8"), "text/csv")},
+            data={"lang": "vi"},
+            follow_redirects=False,
+        )
+        batch_url = res.headers["location"].split("?")[0]
+
+        page1 = web_client.get(f"{batch_url}?lang=vi&page=1")
+        assert page1.status_code == 200
+        assert "P-001" in page1.text
+        assert "P-020" in page1.text
+        assert "P-021" not in page1.text
+        assert "Hiển thị 1–20 / 25" in page1.text
+        assert "Trang 1 / 2" in page1.text
+
+        page2 = web_client.get(f"{batch_url}?lang=vi&page=2")
+        assert page2.status_code == 200
+        assert "P-021" in page2.text
+        assert "P-025" in page2.text
+        assert "P-001" not in page2.text
+        assert "Hiển thị 21–25 / 25" in page2.text
+        # P-025 has 2 missing markers -> renders bulleted reason-list
+        assert '<ul class="reason-list">' in page2.text
+
+        # Out-of-range page safely clamps to last page (page 2)
+        clamped = web_client.get(f"{batch_url}?lang=vi&page=99")
+        assert clamped.status_code == 200
+        assert "Trang 2 / 2" in clamped.text
+        assert "P-025" in clamped.text
+
 
 class TestDoctorReviewAndApprovalRoutes:
     def _upload_sample_batch(self, web_client: TestClient) -> int:

@@ -24,7 +24,7 @@ docker compose down        # thêm -v nếu muốn xóa sạch dữ liệu Postg
 
 ---
 
-## 2. Chạy kiểm thử tự động (88 tests)
+## 2. Chạy kiểm thử tự động (90 tests)
 
 Toàn bộ unit test (quy đổi đơn vị, công thức PhenoAge, miền hợp lý, cờ cảnh báo, phân loại CSV, hậu kiểm số liệu & từ cấm cho đoạn diễn giải AI) và integration test (PostgreSQL 16 cô lập bằng `SAVEPOINT`, cache `SHA-256`, HTTP routes, chống XSS, cổng duyệt bác sĩ, bảo vệ PII) chạy bằng một lệnh:
 
@@ -39,7 +39,7 @@ docker compose run --rm --build app pytest -v
 | Nhóm | Hạng mục | Chi tiết triển khai |
 | :--- | :--- | :--- |
 | **Bắt buộc** | Trang nhập tệp CSV | Kiểm tra định dạng UTF-8, đủ 19 cột, giới hạn 5 MB, báo lỗi HTTP 400 rõ ràng, mô hình PRG (303) tránh gửi trùng khi F5. |
-| **Bắt buộc** | Bảng danh sách khách | Hiển thị dòng CSV, mã khách, ngày lấy mẫu, 3 trạng thái (`Sẵn sàng`, `Thiếu dữ liệu`, `Cần kiểm tra lại`) kèm lý do chi tiết từng trường hợp. |
+| **Bắt buộc** | Bảng danh sách khách | Hiển thị dòng CSV, mã khách, ngày lấy mẫu (hỗ trợ sắp xếp tăng/giảm), 3 trạng thái (`Sẵn sàng`, `Thiếu dữ liệu`, `Cần kiểm tra lại`) có lọc trực tiếp trên 4 thẻ thống kê, lý do chi tiết và phân trang SQL (`LIMIT/OFFSET`). |
 | **Bắt buộc** | Báo cáo một trang A4 | Cỡ chữ thân cố định `12pt`, xưng *"Anh/Chị"*, thanh so sánh trực quan tuổi theo năm sinh vs tuổi sinh học ước tính, 9 chỉ số quy đổi về đơn vị chuẩn + giải thích ngắn, hộp *"Điều nên trao đổi với bác sĩ"* và lưu ý không phải chẩn đoán. Không chứa bất kỳ từ cấm nào (Mục 4.5). |
 | **Điểm cộng** | Màn hình bác sĩ & cổng duyệt | Xem số liệu gốc ↔ đơn vị chuẩn, PhenoAge (chỉ hiển thị ở màn hình bác sĩ), các cờ cảnh báo, thẻ kiểm chứng đoạn diễn giải AI; báo cáo chỉ mở khóa in PDF sau khi bác sĩ bấm **Duyệt báo cáo** (idempotent). |
 | **Điểm cộng** | Đoạn diễn giải AI cục bộ (Ollama) | Gọi mô hình cục bộ trên máy qua Ollama (`POST /api/chat`, `temperature=0`, `seed=42`, không gửi PII), hậu kiểm 100% con số theo dữ liệu gốc bằng `Decimal` (chặn số bịa, lệch dấu, làm tròn sai, từ cấm Mục 4.5, giới hạn độ dài 1 trang A4), cache `SHA-256` trong PostgreSQL bảo đảm cùng đầu vào luôn ra cùng đoạn văn, tự fallback tức thì nếu máy không bật Ollama. |

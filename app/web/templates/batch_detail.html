@@ -11,23 +11,39 @@
   </div>
 </div>
 
-<section class="stats-grid" aria-label="Batch summary">
-  <div class="stat-card">
+<section class="stats-grid" aria-label="Batch summary and status filters">
+  <a
+    href="{{ filter_urls.ALL }}"
+    class="stat-card stat-card-filter {% if not active_status %}is-active{% endif %}"
+    {% if not active_status %}aria-current="true"{% endif %}
+  >
     <span class="stat-label">{{ ui.stat_total }}</span>
     <span class="stat-value num">{{ batch.total_rows }}</span>
-  </div>
-  <div class="stat-card stat-ready">
+  </a>
+  <a
+    href="{{ filter_urls.READY }}"
+    class="stat-card stat-ready stat-card-filter {% if active_status == 'READY' %}is-active{% endif %}"
+    {% if active_status == 'READY' %}aria-current="true"{% endif %}
+  >
     <span class="stat-label">{{ ui.stat_ready }}</span>
     <span class="stat-value num">{{ batch.ready_count }}</span>
-  </div>
-  <div class="stat-card stat-missing">
+  </a>
+  <a
+    href="{{ filter_urls.MISSING_DATA }}"
+    class="stat-card stat-missing stat-card-filter {% if active_status == 'MISSING_DATA' %}is-active{% endif %}"
+    {% if active_status == 'MISSING_DATA' %}aria-current="true"{% endif %}
+  >
     <span class="stat-label">{{ ui.stat_missing }}</span>
     <span class="stat-value num">{{ batch.missing_count }}</span>
-  </div>
-  <div class="stat-card stat-review">
+  </a>
+  <a
+    href="{{ filter_urls.NEEDS_REVIEW }}"
+    class="stat-card stat-review stat-card-filter {% if active_status == 'NEEDS_REVIEW' %}is-active{% endif %}"
+    {% if active_status == 'NEEDS_REVIEW' %}aria-current="true"{% endif %}
+  >
     <span class="stat-label">{{ ui.stat_review }}</span>
     <span class="stat-value num">{{ batch.review_count }}</span>
-  </div>
+  </a>
 </section>
 
 <section class="card">
@@ -37,7 +53,18 @@
         <tr>
           <th scope="col">{{ ui.col_row }}</th>
           <th scope="col">{{ ui.col_client_code }}</th>
-          <th scope="col">{{ ui.col_sample_date }}</th>
+          <th scope="col">
+            <a
+              href="{{ date_sort_url }}"
+              class="sort-link {% if active_sort != 'row_asc' %}is-sorted{% endif %}"
+              title="{{ ui.sort_date_tooltip }}"
+            >
+              {{ ui.col_sample_date }}
+              <span class="sort-indicator" aria-hidden="true">
+                {% if active_sort == 'date_desc' %}↓{% elif active_sort == 'date_asc' %}↑{% else %}↕{% endif %}
+              </span>
+            </a>
+          </th>
           <th scope="col">{{ ui.col_status }}</th>
           <th scope="col">{{ ui.col_reason }}</th>
           <th scope="col">{{ ui.col_approval }}</th>
@@ -45,6 +72,7 @@
         </tr>
       </thead>
       <tbody>
+        {% if records %}
         {% for rec in records %}
         <tr>
           <td class="num muted">{{ rec.row_number }}</td>
@@ -60,12 +88,14 @@
             {% endif %}
           </td>
           <td class="reason-cell">
-            {% if rec.reasons %}
+            {% if rec.reasons | length > 1 %}
               <ul class="reason-list">
                 {% for reason in rec.reasons %}
                 <li>{{ reason }}</li>
                 {% endfor %}
               </ul>
+            {% elif rec.reasons | length == 1 %}
+              <span>{{ rec.reasons[0] }}</span>
             {% else %}
               <span>{{ ui.reason_ready_default }}</span>
             {% endif %}
@@ -99,8 +129,38 @@
           </td>
         </tr>
         {% endfor %}
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty-cell muted">{{ ui.filter_empty_records }}</td>
+        </tr>
+        {% endif %}
       </tbody>
     </table>
   </div>
+
+  {% if pagination.total_matching > 0 %}
+  <div class="pagination-bar">
+    <span class="muted num">
+      {{ ui.pagination_showing }} {{ pagination.start_item }}–{{ pagination.end_item }} / {{ pagination.total_matching }}
+    </span>
+    {% if pagination.total_pages > 1 %}
+    <nav class="pagination-controls" aria-label="Pagination">
+      {% if pagination.has_prev %}
+        <a class="btn btn-outline btn-sm" href="{{ pagination.prev_url }}">{{ ui.pagination_prev }}</a>
+      {% else %}
+        <span class="btn btn-outline btn-sm is-disabled" aria-disabled="true">{{ ui.pagination_prev }}</span>
+      {% endif %}
+      <span class="pagination-page num">
+        {{ ui.pagination_page_label }} {{ pagination.page }} / {{ pagination.total_pages }}
+      </span>
+      {% if pagination.has_next %}
+        <a class="btn btn-outline btn-sm" href="{{ pagination.next_url }}">{{ ui.pagination_next }}</a>
+      {% else %}
+        <span class="btn btn-outline btn-sm is-disabled" aria-disabled="true">{{ ui.pagination_next }}</span>
+      {% endif %}
+    </nav>
+    {% endif %}
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

@@ -323,6 +323,76 @@ h2 {
   gap: 4px;
 }
 
+.stat-card-filter {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.stat-card-filter:hover {
+  border-color: var(--color-primary);
+  background: #f8fafc;
+}
+
+.stat-card-filter.is-active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.16);
+  background: #f0fdfa;
+}
+
+.sort-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sort-link:hover,
+.sort-link.is-sorted {
+  color: var(--color-primary);
+}
+
+.sort-indicator {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.empty-cell {
+  text-align: center !important;
+  padding: 24px 12px !important;
+}
+
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-soft);
+  font-size: 14px;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination-page {
+  font-weight: 600;
+  color: var(--text-main);
+  padding: 0 4px;
+}
+
+.btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 .stat-ready {
   border-left: 4px solid #16a34a;
 }
