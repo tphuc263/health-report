@@ -152,6 +152,7 @@ class NarrativeInput:
     delta_direction: str  # "younger" | "older" | "same"
     biomarkers: tuple[NarrativeBiomarkerInput, ...]
     flags: tuple[NarrativeFlagInput, ...]
+    vi_pronoun: str = "Anh/Chị"
 
 
 @dataclass(frozen=True)
@@ -182,6 +183,16 @@ class NarrativeResult:
 
 
 OllamaCaller = Callable[[list[dict[str, str]]], str]
+
+
+def resolve_vi_pronoun(raw_sex: str | None) -> str:
+    """Resolve polite Vietnamese client pronoun from lab sex code ('M'->Anh, 'F'->Chị)."""
+    code = (raw_sex or "").strip().upper()
+    if code == "M":
+        return "Anh"
+    if code == "F":
+        return "Chị"
+    return "Anh/Chị"
 
 
 def _format_standard_value(value: float) -> str:
@@ -267,11 +278,12 @@ def build_narrative_input(record: LabRecord, lang: str | None = "vi") -> Narrati
         delta_direction=direction,
         biomarkers=tuple(biomarker_inputs),
         flags=tuple(flag_inputs),
+        vi_pronoun=resolve_vi_pronoun(record.sex),
     )
 
 
 def _canonical_payload_dict(payload: NarrativeInput) -> dict[str, Any]:
-    return {
+    data: dict[str, Any] = {
         "lang": payload.lang,
         "chronological_age": payload.chronological_age_display,
         "biological_age": payload.biological_age_display,
@@ -292,6 +304,9 @@ def _canonical_payload_dict(payload: NarrativeInput) -> dict[str, Any]:
             for fl in payload.flags
         ],
     }
+    if payload.lang == "vi":
+        data["vi_pronoun"] = payload.vi_pronoun
+    return data
 
 
 def compute_input_hash(
@@ -409,19 +424,50 @@ def verify_narrative(raw_text: str, payload: NarrativeInput) -> VerificationResu
             )
 
     if payload.lang == "vi":
-        if "Anh/Chị" not in text:
-            return VerificationResult(
-                False,
-                "tone_violation",
-                (),
-                "Vietnamese narrative must address the client as 'Anh/Chị'.",
-            )
         if _INFORMAL_VI_PRONOUN_RE.search(text):
             return VerificationResult(
                 False,
                 "tone_violation",
                 (),
-                "Vietnamese narrative must not use informal pronoun 'bạn'.",
+                "Vietnamese narrative must not use informal pronouns.",
+            )
+        pronoun = payload.vi_pronoun
+        if pronoun == "Anh":
+            if "Anh/Chị" in text or re.search(r"(?<!\w)chị(?!\w)", text, re.IGNORECASE):
+                return VerificationResult(
+                    False,
+                    "tone_violation",
+                    (),
+                    "Male client narrative must address as 'Anh' (not 'Chị' or 'Anh/Chị').",
+                )
+            if not re.search(r"(?<!\w)Anh(?!\w)", text):
+                return VerificationResult(
+                    False,
+                    "tone_violation",
+                    (),
+                    "Vietnamese narrative for male client must address as 'Anh'.",
+                )
+        elif pronoun == "Chị":
+            if "Anh/Chị" in text or re.search(r"(?<!\w)anh(?!\w)", text, re.IGNORECASE):
+                return VerificationResult(
+                    False,
+                    "tone_violation",
+                    (),
+                    "Female client narrative must address as 'Chị' (not 'Anh' or 'Anh/Chị').",
+                )
+            if not re.search(r"(?<!\w)Chị(?!\w)", text):
+                return VerificationResult(
+                    False,
+                    "tone_violation",
+                    (),
+                    "Vietnamese narrative for female client must address as 'Chị'.",
+                )
+        elif "Anh/Chị" not in text:
+            return VerificationResult(
+                False,
+                "tone_violation",
+                (),
+                "Vietnamese narrative must address the client as 'Anh/Chị'.",
             )
     else:
         if not _EN_SECOND_PERSON_RE.search(text):
@@ -515,19 +561,20 @@ def render_fallback_narrative(payload: NarrativeInput) -> str:
     diff = payload.age_delta_abs_display
 
     if payload.lang == "vi":
+        pronoun = payload.vi_pronoun
         if payload.delta_direction == "younger":
             s1 = (
-                f"Tuổi sinh học ước tính của Anh/Chị là {bio} tuổi, "
+                f"Tuổi sinh học ước tính của {pronoun} là {bio} tuổi, "
                 f"thấp hơn {diff} tuổi so với tuổi theo năm sinh là {chrono} tuổi."
             )
         elif payload.delta_direction == "older":
             s1 = (
-                f"Tuổi sinh học ước tính của Anh/Chị là {bio} tuổi, "
+                f"Tuổi sinh học ước tính của {pronoun} là {bio} tuổi, "
                 f"cao hơn {diff} tuổi so với tuổi theo năm sinh là {chrono} tuổi."
             )
         else:
             s1 = (
-                f"Tuổi sinh học ước tính của Anh/Chị là {bio} tuổi, "
+                f"Tuổi sinh học ước tính của {pronoun} là {bio} tuổi, "
                 f"tương đương tuổi theo năm sinh là {chrono} tuổi."
             )
 
@@ -536,13 +583,13 @@ def render_fallback_narrative(payload: NarrativeInput) -> str:
                 f"{fl.label} {fl.value_display} {fl.unit}" for fl in payload.flags
             ]
             s2 = (
-                f"Anh/Chị nên trao đổi thêm với bác sĩ về {_join_natural_list(marker_phrases, 'vi')} "
+                f"{pronoun} nên trao đổi thêm với bác sĩ về {_join_natural_list(marker_phrases, 'vi')} "
                 "để được hướng dẫn theo dõi phù hợp."
             )
         else:
             s2 = (
-                "Các chỉ số lần này chưa ghi nhận dấu hiệu cần lưu ý đặc biệt; "
-                "Anh/Chị nên duy trì thói quen sinh hoạt lành mạnh và kiểm tra định kỳ."
+                f"Các chỉ số lần này chưa ghi nhận dấu hiệu cần lưu ý đặc biệt; "
+                f"{pronoun} nên duy trì thói quen sinh hoạt lành mạnh và kiểm tra định kỳ."
             )
         return f"{s1} {s2}"
 
@@ -609,25 +656,27 @@ def build_ollama_messages(payload: NarrativeInput) -> list[dict[str, str]]:
         "allowed_numbers_only": allowed_list,
     }
     if payload.lang == "vi":
-        user_data["address_as"] = "Anh/Chị"
+        pronoun = payload.vi_pronoun
+        user_data["address_as"] = pronoun
 
     if payload.lang == "vi":
+        pronoun = payload.vi_pronoun
         system_prompt = (
             "Bạn là trợ lý y tế viết đoạn diễn giải ngắn gọn, điềm tĩnh cho khách hàng lớn tuổi "
             "trên báo cáo sức khỏe tổng quan một trang A4.\n"
             "QUY TẮC BẮT BUỘC:\n"
             "- Viết đúng một đoạn văn gồm hai câu ngắn trên MỘT dòng duy nhất, tối đa khoảng ba trăm ký tự; "
             "tuyệt đối không xuống dòng, không gạch đầu dòng, không dùng ký tự markdown.\n"
-            "- Luôn gọi khách hàng đúng nguyên văn theo trường address_as là Anh/Chị ở mọi câu.\n"
+            f"- Luôn gọi khách hàng đúng nguyên văn theo trường address_as là '{pronoun}' ở mọi câu (không ghép thêm giới tính khác).\n"
             "- Dùng đơn vị 'tuổi' cho cả tuổi sinh học ước tính, tuổi theo năm sinh và mức chênh lệch.\n"
             "- Giọng nhẹ nhàng, không gây hoang mang, không chẩn đoán bệnh, không nhắc lại câu miễn trừ trách nhiệm.\n"
             "- Tuyệt đối không dùng các từ: PhenoAge, Levine, trẻ hóa, đảo ngược tuổi, chống lão hóa, anti-aging.\n"
             "- Mọi con số xuất hiện trong đoạn văn BẮT BUỘC phải có nguyên văn trong trường allowed_numbers_only "
             "của JSON đầu vào; tuyệt đối không tự cộng trừ, không làm tròn khác đi, không ghi số đếm hay ngưỡng tham chiếu.\n"
-            "- Câu đầu bắt đầu bằng 'Tuổi sinh học ước tính của Anh/Chị là ...' và nêu đủ cả ba giá trị: "
+            f"- Câu đầu bắt đầu bằng 'Tuổi sinh học ước tính của {pronoun} là ...' và nêu đủ cả ba giá trị: "
             "biological_age_years, chronological_age_years và age_difference_abs_years đều kèm đơn vị 'tuổi'.\n"
-            "- Câu sau: nếu flagged_markers có dữ liệu thì nhắc các chỉ số đó kèm đúng giá trị và đơn vị, khuyên Anh/Chị trao đổi với bác sĩ; "
-            "nếu flagged_markers rỗng thì ghi nhận chưa có dấu hiệu cần lưu ý đặc biệt và khuyên Anh/Chị duy trì khám định kỳ."
+            f"- Câu sau: nếu flagged_markers có dữ liệu thì nhắc các chỉ số đó kèm đúng giá trị và đơn vị, khuyên {pronoun} trao đổi với bác sĩ; "
+            f"nếu flagged_markers rỗng thì ghi nhận chưa có dấu hiệu cần lưu ý đặc biệt và khuyên {pronoun} duy trì khám định kỳ."
         )
     else:
         system_prompt = (
@@ -961,7 +1010,7 @@ def get_or_generate_narrative(
                 correction = (
                     f"Bản nháp trước chưa đạt kiểm tra ({last_failure_reason}: {verification.detail}). "
                     "Hãy viết lại thành đúng một đoạn văn trên một dòng duy nhất gồm hai câu ngắn bằng tiếng Việt, "
-                    "luôn dùng đúng danh xưng Anh/Chị (chữ Chị có dấu nặng), ghi đủ cả tuổi sinh học ước tính "
+                    f"luôn gọi khách hàng đúng nguyên văn là '{payload.vi_pronoun}', ghi đủ cả tuổi sinh học ước tính "
                     "và tuổi theo năm sinh bằng đơn vị 'tuổi', không xuống dòng và chỉ dùng số trong allowed_numbers_only."
                 )
             else:

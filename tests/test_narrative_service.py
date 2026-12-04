@@ -54,11 +54,12 @@ class TestNarrativeVerifier:
         self, db_session: Session
     ) -> None:
         records = _load_sample_records(db_session)
-        payload = build_narrative_input(records["BGT-001"], lang="vi")
+        payload = build_narrative_input(records["BGT-001"], lang="vi")  # Female -> Chị
+        assert payload.vi_pronoun == "Chị"
 
         text = (
-            "Tuổi sinh học ước tính của Anh/Chị là 48,4 tuổi (chênh lệch -10,2 tuổi so với tuổi theo năm sinh 58,6 tuổi). "
-            "Các chỉ số hiện chưa ghi nhận cảnh báo đặc biệt; Anh/Chị nên duy trì khám định kỳ."
+            "Tuổi sinh học ước tính của Chị là 48,4 tuổi (chênh lệch -10,2 tuổi so với tuổi theo năm sinh 58,6 tuổi). "
+            "Các chỉ số hiện chưa ghi nhận cảnh báo đặc biệt; Chị nên duy trì khám định kỳ."
         )
         result = verify_narrative(text, payload)
         assert result.ok is True
@@ -71,21 +72,22 @@ class TestNarrativeVerifier:
         self, db_session: Session
     ) -> None:
         records = _load_sample_records(db_session)
-        payload_004 = build_narrative_input(records["BGT-004"], lang="vi")
-        payload_001 = build_narrative_input(records["BGT-001"], lang="vi")
+        payload_004 = build_narrative_input(records["BGT-004"], lang="vi")  # Male -> Anh
+        payload_001 = build_narrative_input(records["BGT-001"], lang="vi")  # Female -> Chị
+        assert payload_004.vi_pronoun == "Anh"
 
         # BGT-004 has elevated CRP (8.0 mg/L) -> "2–4 tuần" and "8" (== 8.0) are grounded.
         text_004 = (
-            "Tuổi sinh học ước tính của Anh/Chị là 86.4 tuổi, cao hơn +14.9 tuổi so với tuổi theo năm sinh 71.4 tuổi. "
-            "Anh/Chị nên trao đổi bác sĩ về đường huyết 7.8 mmol/L, RDW 14.6% và đo lại CRP 8 mg/L sau 2–4 tuần."
+            "Tuổi sinh học ước tính của Anh là 86.4 tuổi, cao hơn +14.9 tuổi so với tuổi theo năm sinh 71.4 tuổi. "
+            "Anh nên trao đổi bác sĩ về đường huyết 7.8 mmol/L, RDW 14.6% và đo lại CRP 8 mg/L sau 2–4 tuần."
         )
         res_004 = verify_narrative(text_004, payload_004)
         assert res_004.ok is True
 
         # BGT-001 does NOT have elevated CRP -> mentioning "2–4 tuần" must be rejected!
         text_001_bad = (
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi 58.6 tuổi. "
-            "Anh/Chị có thể kiểm tra lại sau 2–4 tuần để yên tâm."
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi 58.6 tuổi. "
+            "Chị có thể kiểm tra lại sau 2–4 tuần để yên tâm."
         )
         res_001 = verify_narrative(text_001_bad, payload_001)
         assert res_001.ok is False
@@ -95,15 +97,15 @@ class TestNarrativeVerifier:
         "bad_text",
         [
             # Invented count "9"
-            "Từ 9 chỉ số, tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với 58.6 tuổi.",
+            "Từ 9 chỉ số, tuổi sinh học ước tính của Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với 58.6 tuổi.",
             # Invented age threshold "50"
-            "Với người trên 50 tuổi, tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi so với 58.6 tuổi.",
+            "Với người trên 50 tuổi, tuổi sinh học ước tính của Chị là 48.4 tuổi so với 58.6 tuổi.",
             # Wrong sign (+10.2 instead of -10.2)
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi, chênh lệch +10.2 tuổi so với tuổi 58.6 tuổi.",
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi, chênh lệch +10.2 tuổi so với tuổi 58.6 tuổi.",
             # Truncated/rounded age (48 instead of 48.4)
-            "Tuổi sinh học ước tính của Anh/Chị là 48 tuổi, thấp hơn tuổi theo năm sinh 58.6 tuổi.",
+            "Tuổi sinh học ước tính của Chị là 48 tuổi, thấp hơn tuổi theo năm sinh 58.6 tuổi.",
             # Superscript digit in prose
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi so với 58.6 tuổi, bạch cầu 5.8 10³/µL ổn định.",
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi so với 58.6 tuổi, bạch cầu 5.8 10³/µL ổn định.",
         ],
     )
     def test_rejects_ungrounded_wrong_sign_or_rounded_numbers(
@@ -120,8 +122,8 @@ class TestNarrativeVerifier:
         records = _load_sample_records(db_session)
         payload = build_narrative_input(records["BGT-004"], lang="vi")
         text = (
-            "Tuổi sinh học ước tính của Anh/Chị là 86.4 tuổi, cao hơn 15.0 tuổi so với tuổi 71.4 tuổi. "
-            "Anh/Chị nên trao đổi bác sĩ về đường huyết 7.8 mmol/L."
+            "Tuổi sinh học ước tính của Anh là 86.4 tuổi, cao hơn 15.0 tuổi so với tuổi 71.4 tuổi. "
+            "Anh nên trao đổi bác sĩ về đường huyết 7.8 mmol/L."
         )
         result = verify_narrative(text, payload)
         assert result.ok is False
@@ -130,11 +132,11 @@ class TestNarrativeVerifier:
     @pytest.mark.parametrize(
         "forbidden_snippet",
         [
-            "Chỉ số PhenoAge của Anh/Chị là 48.4 tuổi so với tuổi 58.6 tuổi và chưa có dấu hiệu bất thường.",
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi so với 58.6 tuổi, cho thấy hiệu quả trẻ hóa rõ rệt.",
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi so với 58.6 tuổi, giúp đảo ngược tuổi tự nhiên.",
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi so với 58.6 tuổi, phản ánh khả năng chống lão hóa tốt.",
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi so với 58.6 tuổi, mang tính anti-aging tích cực.",
+            "Chỉ số PhenoAge của Chị là 48.4 tuổi so với tuổi 58.6 tuổi và chưa có dấu hiệu bất thường.",
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi so với 58.6 tuổi, cho thấy hiệu quả trẻ hóa rõ rệt.",
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi so với 58.6 tuổi, giúp đảo ngược tuổi tự nhiên.",
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi so với 58.6 tuổi, phản ánh khả năng chống lão hóa tốt.",
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi so với 58.6 tuổi, mang tính anti-aging tích cực.",
         ],
     )
     def test_rejects_section_4_5_forbidden_terms(
@@ -154,7 +156,7 @@ class TestNarrativeVerifier:
         payload_001 = build_narrative_input(records["BGT-001"], lang="vi")
 
         diag = verify_narrative(
-            "Tuổi sinh học ước tính của Anh/Chị là 86.4 tuổi so với 71.4 tuổi; đường huyết 7.8 mmol/L cho thấy bệnh tiểu đường.",
+            "Tuổi sinh học ước tính của Anh là 86.4 tuổi so với 71.4 tuổi; đường huyết 7.8 mmol/L cho thấy bệnh tiểu đường.",
             payload_004,
         )
         assert diag.ok is False
@@ -167,24 +169,31 @@ class TestNarrativeVerifier:
         assert informal.ok is False
         assert informal.reason == "tone_violation"
 
+        wrong_gender = verify_narrative(
+            "Tuổi sinh học ước tính của Anh là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi theo năm sinh 58.6 tuổi.",
+            payload_001,  # Female client must be addressed as Chị
+        )
+        assert wrong_gender.ok is False
+        assert wrong_gender.reason == "tone_violation"
+
         markdown = verify_narrative(
-            "Tuổi sinh học ước tính của Anh/Chị là **48.4** tuổi, thấp hơn 10.2 tuổi so với tuổi 58.6 tuổi.",
+            "Tuổi sinh học ước tính của Chị là **48.4** tuổi, thấp hơn 10.2 tuổi so với tuổi 58.6 tuổi.",
             payload_001,
         )
         assert markdown.ok is False
         assert markdown.reason == "invalid_format"
 
         too_long = verify_narrative(
-            "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi theo năm sinh 58.6 tuổi. "
-            + ("Anh/Chị nên duy trì thói quen sinh hoạt lành mạnh mỗi ngày. " * 6),
+            "Tuổi sinh học ước tính của Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi theo năm sinh 58.6 tuổi. "
+            + ("Chị nên duy trì thói quen sinh hoạt lành mạnh mỗi ngày. " * 6),
             payload_001,
         )
         assert too_long.ok is False
         assert too_long.reason == "length_out_of_bounds"
 
         missing_flag = verify_narrative(
-            "Tuổi sinh học ước tính của Anh/Chị là 86.4 tuổi, cao hơn 14.9 tuổi so với tuổi theo năm sinh 71.4 tuổi. "
-            "Anh/Chị nên trao đổi thêm với bác sĩ trong lần khám tới.",
+            "Tuổi sinh học ước tính của Anh là 86.4 tuổi, cao hơn 14.9 tuổi so với tuổi theo năm sinh 71.4 tuổi. "
+            "Anh nên trao đổi thêm với bác sĩ trong lần khám tới.",
             payload_004,
         )
         assert missing_flag.ok is False
@@ -221,7 +230,7 @@ class TestFallbackTemplates:
 
 
 class TestNarrativeOrchestrationAndCache:
-    def _enabled_settings(self, model: str = "qwen2.5:7b") -> Settings:
+    def _enabled_settings(self, model: str = "pytest-mock-model:7b") -> Settings:
         return Settings(ollama_enabled=True, ollama_model=model)
 
     def test_retry_fixes_first_attempt_hallucination_and_caches_verified_result(
@@ -236,12 +245,12 @@ class TestNarrativeOrchestrationAndCache:
             if len(calls) == 1:
                 # Hallucinates "9" on first attempt
                 return (
-                    "Dựa trên 9 chỉ số máu, tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi, "
+                    "Dựa trên 9 chỉ số máu, tuổi sinh học ước tính của Chị là 48.4 tuổi, "
                     "thấp hơn 10.2 tuổi so với tuổi theo năm sinh 58.6 tuổi."
                 )
             return (
-                "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi theo năm sinh là 58.6 tuổi. "
-                "Các chỉ số xét nghiệm hiện chưa ghi nhận dấu hiệu cần trao đổi khẩn; Anh/Chị nên duy trì kiểm tra sức khỏe định kỳ."
+                "Tuổi sinh học ước tính của Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi theo năm sinh là 58.6 tuổi. "
+                "Các chỉ số xét nghiệm hiện chưa ghi nhận dấu hiệu cần trao đổi khẩn; Chị nên duy trì kiểm tra sức khỏe định kỳ."
             )
 
         settings = self._enabled_settings()
@@ -284,7 +293,7 @@ class TestNarrativeOrchestrationAndCache:
             nonlocal call_count
             call_count += 1
             return (
-                "Tuổi sinh học ước tính của Anh/Chị là 99.9 tuổi, cao hơn 14.9 tuổi so với tuổi 71.4 tuổi. "
+                "Tuổi sinh học ước tính của Anh là 99.9 tuổi, cao hơn 14.9 tuổi so với tuổi 71.4 tuổi. "
                 "Đường huyết 7.8 mmol/L cần trao đổi bác sĩ."
             )
 
@@ -312,7 +321,7 @@ class TestNarrativeOrchestrationAndCache:
 
         def forbidden_ollama(_messages: list[dict[str, str]]) -> str:
             return (
-                "Kết quả PhenoAge của Anh/Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi 58.6 tuổi, "
+                "Kết quả PhenoAge của Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi 58.6 tuổi, "
                 "cho thấy hiệu quả chống lão hóa tuyệt vời."
             )
 
@@ -390,8 +399,8 @@ class TestNarrativeOrchestrationAndCache:
         def spy_ollama(messages: list[dict[str, str]]) -> str:
             captured_messages.extend(messages)
             return (
-                "Tuổi sinh học ước tính của Anh/Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi theo năm sinh là 58.6 tuổi. "
-                "Các chỉ số hiện chưa ghi nhận dấu hiệu cần lưu ý đặc biệt; Anh/Chị nên duy trì khám sức khỏe định kỳ."
+                "Tuổi sinh học ước tính của Chị là 48.4 tuổi, thấp hơn 10.2 tuổi so với tuổi theo năm sinh là 58.6 tuổi. "
+                "Các chỉ số hiện chưa ghi nhận dấu hiệu cần lưu ý đặc biệt; Chị nên duy trì khám sức khỏe định kỳ."
             )
 
         with caplog.at_level(logging.INFO):
