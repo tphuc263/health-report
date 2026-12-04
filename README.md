@@ -40,15 +40,13 @@ docker compose run --rm --build app pytest -v
 | :--- | :--- | :--- |
 | **Bắt buộc** | Trang nhập tệp CSV | Kiểm tra định dạng UTF-8, đủ 19 cột, giới hạn 5 MB, báo lỗi HTTP 400 rõ ràng, mô hình PRG (303) tránh gửi trùng khi F5. |
 | **Bắt buộc** | Bảng danh sách khách | Hiển thị dòng CSV, mã khách, ngày lấy mẫu (hỗ trợ sắp xếp tăng/giảm), 3 trạng thái (`Sẵn sàng`, `Thiếu dữ liệu`, `Cần kiểm tra lại`) có lọc trực tiếp trên 4 thẻ thống kê, lý do chi tiết và phân trang SQL (`LIMIT/OFFSET`). |
-| **Bắt buộc** | Báo cáo một trang A4 | Cỡ chữ thân cố định `12pt`, xưng *"Anh/Chị"*, thanh so sánh trực quan tuổi theo năm sinh vs tuổi sinh học ước tính, 9 chỉ số quy đổi về đơn vị chuẩn + giải thích ngắn, hộp *"Điều nên trao đổi với bác sĩ"* và lưu ý không phải chẩn đoán. Không chứa bất kỳ từ cấm nào (Mục 4.5). |
+| **Bắt buộc** | Báo cáo một trang A4 | Cỡ chữ thân cố định `12pt`, xưng *"Anh/Chị"* (đoạn diễn giải AI tự điều chỉnh *"Anh"* / *"Chị"* theo giới tính), thanh so sánh trực quan tuổi theo năm sinh vs tuổi sinh học ước tính, 9 chỉ số quy đổi về đơn vị chuẩn + giải thích ngắn, hộp *"Điều nên trao đổi với bác sĩ"* và lưu ý không phải chẩn đoán. Không chứa bất kỳ từ cấm nào (Mục 4.5). |
 | **Điểm cộng** | Màn hình bác sĩ & cổng duyệt | Xem số liệu gốc ↔ đơn vị chuẩn, PhenoAge (chỉ hiển thị ở màn hình bác sĩ), các cờ cảnh báo, thẻ kiểm chứng đoạn diễn giải AI; báo cáo chỉ mở khóa in PDF sau khi bác sĩ bấm **Duyệt báo cáo** (idempotent). |
-| **Điểm cộng** | Đoạn diễn giải AI cục bộ (Ollama) | Gọi mô hình cục bộ trên máy qua Ollama (`POST /api/chat`, `temperature=0`, `seed=42`, không gửi PII), hậu kiểm 100% con số theo dữ liệu gốc bằng `Decimal` (chặn số bịa, lệch dấu, làm tròn sai, từ cấm Mục 4.5, giới hạn độ dài 1 trang A4), cache `SHA-256` trong PostgreSQL bảo đảm cùng đầu vào luôn ra cùng đoạn văn, tự fallback tức thì nếu máy không bật Ollama. |
+| **Điểm cộng** | Đoạn diễn giải AI cục bộ (Ollama) | Gọi mô hình cục bộ trên máy qua Ollama (`POST /api/chat`, `temperature=0`, `seed=42`, không gửi PII), tự điều chỉnh danh xưng *Anh/Chị* theo giới tính, hậu kiểm 100% con số theo dữ liệu gốc bằng `Decimal` (chặn số bịa, lệch dấu, làm tròn sai, từ cấm Mục 4.5, giới hạn độ dài 1 trang A4), cache `SHA-256` trong PostgreSQL bảo đảm cùng đầu vào luôn ra cùng đoạn văn, tự fallback tức thì nếu máy không bật Ollama. |
 | **Điểm cộng** | Song ngữ Việt – Anh | Chuyển đổi VI / EN đồng bộ trên mọi màn hình và báo cáo A4 (định dạng `DD/MM/YYYY` & `GMT+7` ở VI, `YYYY-MM-DD` & `UTC` ở EN). |
 | **Điểm cộng** | Đóng gói Docker + PostgreSQL | Toàn bộ ứng dụng FastAPI + PostgreSQL 16 chạy bằng một lệnh `docker compose up --build`. |
 
----
-
-## 3.1. Bật AI cục bộ với Ollama (tùy chọn — không bắt buộc khi chấm)
+### Bật AI cục bộ với Ollama (tùy chọn — không bắt buộc khi chấm)
 
 - **Chế độ mặc định (không cần cài Ollama):** `docker compose up --build` khởi động ngay trong vài giây. Nếu cổng `11434` trên máy host chưa bật hoặc chưa tải model, ứng dụng tự động fallback trong vài mili-giây về mẫu diễn giải chuẩn xác định (không lỗi, không chờ tải model nặng).
 - **Chế độ AI cục bộ (Ollama trên máy host):**
@@ -69,8 +67,9 @@ docker compose run --rm --build app pytest -v
    - **Sẵn sàng (3):** `BGT-001`, `BGT-003` (CRP `0.4 mg/dL → 4.0 mg/L`), `BGT-004` (kích hoạt 3 cờ cảnh báo).
    - **Thiếu dữ liệu (1):** `BGT-006` (thiếu `rdw_pct`).
    - **Cần kiểm tra lại (4):** `BGT-002` dòng 3 & 9 (trùng mã khách + ngày lấy mẫu nhưng lệch Glucose `112` vs `118 mg/dL`), `BGT-005` (CRP `"<0.2"` không phải số), `BGT-007` (Glucose `52 mmol/L` ngoài miền `2–30 mmol/L`).
-3. Bấm **Xem & duyệt** trên từng hồ sơ `Sẵn sàng` → kiểm tra đối chiếu đơn vị gốc/chuẩn → bấm **Duyệt báo cáo**.
-4. Bấm **Mở báo cáo 1 trang (In PDF)** → bấm **In / Lưu PDF (A4)** (thiết lập trình duyệt: khổ **A4 dọc**, tỷ lệ **100%**, bật **Background graphics**) để xuất báo cáo vừa gọn **1/1 trang A4**.
+3. Có thể bấm trực tiếp 4 thẻ thống kê để lọc nhanh theo trạng thái hoặc bấm tiêu đề cột **Ngày lấy mẫu** để sắp xếp tăng/giảm.
+4. Bấm **Xem & duyệt** trên từng hồ sơ `Sẵn sàng` → kiểm tra đối chiếu đơn vị gốc/chuẩn và thẻ xác minh đoạn diễn giải AI → bấm **Duyệt báo cáo**.
+5. Bấm **Mở báo cáo 1 trang (In PDF)** → bấm **In / Lưu PDF (A4)** (thiết lập trình duyệt: khổ **A4 dọc**, tỷ lệ **100%**, bật **Background graphics**) để xuất báo cáo vừa gọn **1/1 trang A4**.
 
 ---
 
@@ -100,6 +99,6 @@ health-report/
 ```
 
 - **Tách biệt tầng Domain:** Toàn bộ quy đổi đơn vị, công thức toán học và luật phân loại nằm trong `app/domain/` (thuần Python, không phụ thuộc FastAPI hay DB), giúp kiểm thử độc lập và dễ tái sử dụng.
-- **Bảo vệ PII (Mục 4.6):** URL chỉ dùng `batch_id`, `client_code` (đã mã hóa URL) và `record_id`, không bao giờ chứa họ tên hay số điện thoại. Log chỉ ghi mã vận hành (`event`, `batch_id`, `record_id`, `client_code`, `status`), và prompt gửi sang Ollama chỉ chứa các con số xét nghiệm chuẩn + mã cờ, loại trừ hoàn toàn `full_name`, `phone`, `dob`, `client_code`.
+- **Bảo vệ PII (Mục 4.6):** URL chỉ dùng `batch_id`, `client_code` (đã mã hóa URL) và `record_id`, không bao giờ chứa họ tên hay số điện thoại. Log chỉ ghi mã vận hành (`event`, `batch_id`, `record_id`, `client_code`, `status`), và prompt gửi sang Ollama chỉ chứa các con số xét nghiệm chuẩn + mã cờ + danh xưng theo giới tính (`Anh`/`Chị`), loại trừ hoàn toàn `full_name`, `phone`, `dob`, `client_code`, `sample_date`.
 - **An toàn giao diện:** Jinja2 auto-escape mặc định (không dùng `| safe`), CSS thuần chạy hoàn toàn offline không phụ thuộc CDN ngoài.
 - **Ghi chú vận hành:** Trong phạm vi bài tập, bảng DB được khởi tạo tự động qua `init_db()`; khi triển khai production sẽ chuyển sang quản lý schema bằng **Alembic migrations** kèm xác thực/phân quyền bác sĩ (xem thêm trong [`GHI-CHU.md`](GHI-CHU.md)).
