@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
+import math
 
-from sqlalchemy import select
+from sqlalchemy import func, nullslast, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.logging import log_safe_event
@@ -137,6 +139,97 @@ def get_batch_with_records(db: Session, batch_id: int) -> LabBatch | None:
         .where(LabBatch.id == batch_id)
     )
     return db.scalars(stmt).first()
+
+
+DEFAULT_PAGE_SIZE = 20
+VALID_SORT_KEYS = ("row_asc", "date_desc", "date_asc")
+
+
+@dataclass(frozen=True)
+class PaginatedBatchRecords:
+    batch: LabBatch
+    records: list[LabRecord]
+    total_matching: int
+    page: int
+    page_size: int
+    total_pages: int
+    status_filter: str | None
+    sort_key: str
+
+
+def normalize_status_filter(status: str | None) -> str | None:
+    """Return a canonical RecordStatus value if valid, otherwise None (show all)."""
+    if not status:
+        return None
+    cleaned = status.strip().upper()
+    valid = {s.value for s in RecordStatus}
+    return cleaned if cleaned in valid else None
+
+
+def normalize_sort_key(sort: str | None) -> str:
+    """Return a validated sort key ('row_asc', 'date_desc', or 'date_asc')."""
+    if not sort:
+        return "row_asc"
+    cleaned = sort.strip().lower()
+    return cleaned if cleaned in VALID_SORT_KEYS else "row_asc"
+
+
+def get_batch_records_page(
+    db: Session,
+    batch_id: int,
+    *,
+    status: str | None = None,
+    sort: str | None = None,
+    page: int = 1,
+    page_size: int = DEFAULT_PAGE_SIZE,
+) -> PaginatedBatchRecords | None:
+    """Fetch a single batch header plus a filtered, sorted, SQL-paginated slice of records."""
+    batch = db.scalar(select(LabBatch).where(LabBatch.id == batch_id))
+    if batch is None:
+        return None
+
+    resolved_status = normalize_status_filter(status)
+    resolved_sort = normalize_sort_key(sort)
+    resolved_page_size = max(1, min(page_size, 100))
+
+    conditions = [LabRecord.batch_id == batch_id]
+    if resolved_status is not None:
+        conditions.append(LabRecord.status == resolved_status)
+
+    total_matching = int(
+        db.scalar(select(func.count()).select_from(LabRecord).where(*conditions)) or 0
+    )
+    total_pages = max(1, math.ceil(total_matching / resolved_page_size))
+    clamped_page = max(1, min(page, total_pages))
+    offset = (clamped_page - 1) * resolved_page_size
+
+    non_empty_date = func.nullif(func.trim(LabRecord.sample_date_raw), "")
+    if resolved_sort == "date_desc":
+        order_clauses = (nullslast(non_empty_date.desc()), LabRecord.row_number.asc())
+    elif resolved_sort == "date_asc":
+        order_clauses = (nullslast(non_empty_date.asc()), LabRecord.row_number.asc())
+    else:
+        order_clauses = (LabRecord.row_number.asc(),)
+
+    stmt = (
+        select(LabRecord)
+        .where(*conditions)
+        .order_by(*order_clauses)
+        .limit(resolved_page_size)
+        .offset(offset)
+    )
+    records = list(db.scalars(stmt).all())
+
+    return PaginatedBatchRecords(
+        batch=batch,
+        records=records,
+        total_matching=total_matching,
+        page=clamped_page,
+        page_size=resolved_page_size,
+        total_pages=total_pages,
+        status_filter=resolved_status,
+        sort_key=resolved_sort,
+    )
 
 
 def get_record(
